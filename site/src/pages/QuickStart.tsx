@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "../components/Button";
+import { Phone } from "../components/Devices";
+import { asset } from "../lib/assets";
 import { DocLayout, Figure, Note, PageHead, Section, Table, type TocItem } from "../components/Doc";
 import { VERSION } from "../data/site";
 
@@ -58,7 +60,10 @@ export default function QuickStart() {
             <li>Put the phone on the same Wi-Fi as the laptop.</li>
             <li>In Nnwom, press <strong>Remote</strong> on the toolbar and open the address it shows.</li>
           </ol>
-          <Figure src="shots/remote.webp" alt="The phone remote showing the slides of a song with Previous and Next buttons" caption="The remote on a phone: every slide of the song, and big Previous and Next buttons." className="max-w-[260px]" />
+          <div className="flex max-w-[560px] items-start gap-6">
+            <Phone kind="ios" className="w-1/2" src={asset("shots/remote-ios.webp")} alt="The phone remote on an iPhone" />
+            <Phone kind="android" className="mt-6 w-1/2" src={asset("shots/remote-android.webp")} alt="The phone remote on an Android phone" />
+          </div>
           <p>If the phone cannot open it, try the other addresses, allow Nnwom on private networks in the firewall, or use a phone hotspot.</p>
         </Section>
 

@@ -71,7 +71,7 @@ export function Scene() {
         <Laptop className="layer left-[-6%] top-[26%] w-[78%] [transform:translateZ(20px)] [animation-delay:-1s]" src={asset("shots/operator.webp")} alt="The Nnwom operator screen with Amazing Grace live on a moving background" />
 
         {/* the phone remote, a real screenshot */}
-        <Phone className="layer bottom-[-3%] right-[0%] w-[19%] [transform:translateZ(160px)_rotateY(-6deg)] [animation-delay:-2s]" src={asset("shots/remote.webp")} alt="The Nnwom phone remote showing the slides of Amazing Grace" />
+        <Phone kind="ios" className="layer bottom-[-3%] right-[0%] w-[17%] [transform:translateZ(160px)_rotateY(-6deg)] [animation-delay:-2s]" src={asset("shots/remote-ios.webp")} alt="The Nnwom phone remote showing the slides of Amazing Grace" />
       </div>
     </div>
   );

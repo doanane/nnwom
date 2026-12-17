@@ -31,7 +31,12 @@ function Visual({ id }: { id: (typeof tabs)[number]["id"] }) {
     case "stage":
       return <ScreenPanel className="w-[92%]"><img src={asset("shots/stage.webp")} alt="The stage screen showing the current line, the next line and the time" className="size-full object-cover" /></ScreenPanel>;
     case "phone":
-      return <Phone className="w-[40%] max-w-[300px]" src={asset("shots/remote.webp")} alt="The phone remote with slide thumbnails and Previous and Next buttons" />;
+      return (
+        <div className="flex w-full items-center justify-center gap-[6%]">
+          <Phone kind="ios" className="w-[30%] max-w-[300px]" src={asset("shots/remote-ios.webp")} alt="The phone remote on an iPhone, with slide thumbnails and Previous and Next buttons" />
+          <Phone kind="android" className="w-[30%] max-w-[300px] translate-y-6" src={asset("shots/remote-android.webp")} alt="The phone remote on an Android phone, with slide thumbnails and Previous and Next buttons" />
+        </div>
+      );
   }
 }
 
