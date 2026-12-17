@@ -2,7 +2,7 @@
 
 # Nnwom
 
-### Lyrics and media on the projector, built for the Ghanaian church.
+### Lyrics and media on the projector, built for churches everywhere.
 
 Find any gospel song. Put it on the screen. Let the slides follow the singing.
 All from one Windows laptop, and most of it **without internet**.
@@ -44,7 +44,7 @@ Nnwom is made for that moment:
 | **Gospel lyrics websites** | Searches also read eleven gospel lyrics sites at once (GospelVie, African Gospel Lyrics, Gospel Lyrics NG, Gospel Songs NG, NotJustOk, TooXclusive, Ghana Gospel Songs, Ghana Motion, Ghana Songs, PraiseZion, Gospel Minds) and show which site a song came from. When no site has every typed word, the longest word is tried alone and the results are checked against everything typed. Sites that block programs (Lyricsify, Genius, Musixmatch, Letras) cannot be read, but their `.lrc` or `.txt` files can be **imported**. |
 | **Search by field** | In the Songs tab, search only Title, Author, Copyright or Words. |
 | **Gospel only** | Online results are gospel songs. A gospel song that is not on the list is still reachable with **Show other songs**. |
-| **Twi and Ghanaian letters** | `osoro` finds `ɔsɔro`, `y3da` finds `yɛda`. Type ɛ and ɔ with `Alt+E` and `Alt+O`. |
+| **Twi and other African letters** | `osoro` finds `ɔsɔro`, `y3da` finds `yɛda`. Type ɛ and ɔ with `Alt+E` and `Alt+O`. |
 | **Listen** | Hold a microphone to the singing. Free **Whisper** speech recognition runs on the laptop and suggests the song. Nothing is shown until you choose it. |
 | **Name it from the recording** | Like Shazam, for the songs you give a recording to: right-click a song, *Teach Listen this recording…* (or tick the box in *Sync with a recording*). Afterwards **Listen** names the song from about five seconds of its sound, played from a laptop, a phone or a speaker, with no internet and even if the singers are not understood. It only knows recordings you gave it, and a live band is not the same sound as the recording. |
 | **Live type** | A song nobody has? Type the lines as they are sung. It is saved as a draft to tidy up later. |
