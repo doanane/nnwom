@@ -57,7 +57,7 @@ function Footer() {
       <div className="wrap grid grid-cols-2 gap-8 md:grid-cols-[5fr_2fr_2fr_2fr]">
         <div className="col-span-2 md:col-span-1">
           <Link to="/" className="mb-4 inline-flex items-center gap-3 font-display text-[1.5625rem] no-underline"><Mark /> Nnwom</Link>
-          <p className="text-sm text-muted">Lyrics and media on the projector, built for the Ghanaian church. Free for Windows 10 and 11.</p>
+          <p className="text-sm text-muted">Lyrics and media on the projector, built for churches everywhere. Free for Windows 10 and 11.</p>
         </div>
         <div>
           <h4 className={colHead}>Product</h4>
