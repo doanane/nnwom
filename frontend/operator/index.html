@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nnwom</title>
+    <link rel="icon" type="image/png" href="/static/shared/icon.png" />
+    <link rel="stylesheet" href="/static/shared/base.css" />
+    <link rel="stylesheet" href="/static/shared/slideview.css" />
+    <link rel="stylesheet" href="/static/operator/styles/base.css" />
+    <link rel="stylesheet" href="/static/operator/styles/controls.css" />
+    <link rel="stylesheet" href="/static/operator/styles/toolbar.css" />
+    <link rel="stylesheet" href="/static/operator/styles/panels.css" />
+    <link rel="stylesheet" href="/static/operator/styles/library.css" />
+    <link rel="stylesheet" href="/static/operator/styles/dialogs.css" />
+    <link rel="stylesheet" href="/static/operator/styles/responsive.css" />
+  </head>
+  <body>
+    <nav id="menubar" aria-label="Menu">
+      <button type="button" data-opens="file" data-menu>File</button>
+      <button type="button" data-opens="edit" data-menu>Edit</button>
+      <button type="button" data-opens="live" data-menu>Live</button>
+      <button type="button" data-opens="view" data-menu>View</button>
+      <button id="open-help" type="button">Help</button>
+      <span class="spacer"></span>
+      <span id="connection" class="offline" role="status">Connecting…</span>
+      <button id="open-log" type="button" hidden>Service log</button>
+    </nav>
+
+    <header id="toolbar">
+      <button id="new-song" type="button" data-tool="new" title="New song"><span class="label">New</span></button>
+      <button id="save-schedule-button" type="button" data-tool="save" title="Save the schedule to a file (Ctrl+S)"><span class="label">Save</span></button>
+      <button id="import-songs" type="button" data-tool="import" title="Add songs, pictures or videos"><span class="label">Import</span></button>
+      <button id="open-finder" type="button" data-tool="web" title="Search online (F)"><span class="label">Web</span></button>
+      <button id="open-listen" type="button" data-tool="listen" title="Listen to the singing (M)"><span class="label">Listen</span></button>
+      <button id="follow" type="button" data-tool="follow" title="Slides move by themselves (A)"><span class="label">Auto</span></button>
+      <button id="open-live-type" type="button" data-tool="type" title="Type straight to the screen (L)"><span class="label">Type</span></button>
+      <button id="open-countdown" type="button" data-tool="timer" title="Count down to the start"><span class="label">Timer</span></button>
+      <span class="divider"></span>
+      <a id="open-stage" class="button" href="/stage" target="nnwom-stage" data-tool="stage" title="Stage screen for singers"><span class="label">Stage</span></a>
+      <button id="open-remote" type="button" data-tool="remote" title="Phone remote"><span class="label">Remote</span></button>
+      <button id="open-settings" type="button" data-tool="settings" title="Settings"><span class="label">Settings</span></button>
+      <span class="spacer"></span>
+      <button id="go-live" type="button" data-tool="golive" title="Show the preview on the projector (Enter)" disabled><span class="label">Go Live</span></button>
+      <span class="divider"></span>
+      <button id="logo" type="button" data-tool="logo" title="Show the logo (G)"><span class="label">Logo</span></button>
+      <button id="black" type="button" data-tool="black" title="Black screen (B)"><span class="label">Black</span></button>
+      <button id="clear" type="button" data-tool="clear" title="Hide the words (X)"><span class="label">Clear</span></button>
+      <span class="divider"></span>
+      <button id="open-projector" type="button" data-tool="live" title="Show or close the live screen on the projector"><span class="label">Live</span></button>
+    </header>
+
+    <div id="restart-needed" role="alert" hidden>
+      Nnwom was updated. Close the black window, then run <strong>start.bat</strong> again.
+    </div>
+
+    <main id="workspace">
+      <section id="schedule" class="panel" aria-label="Schedule">
+        <header>
+          <span class="panel-name">Schedule</span>
+          <span class="spacer"></span>
+          <button id="setlist-new" type="button" class="compact" data-icon="plus" title="New schedule" aria-label="New schedule"></button>
+          <button id="setlist-delete" type="button" class="compact" data-icon="trash" title="Delete this schedule" aria-label="Delete this schedule"></button>
+        </header>
+        <div class="schedule-bar">
+          <select id="setlist-select" aria-label="Schedule for"></select>
+        </div>
+        <ol id="setlist-items"></ol>
+      </section>
+
+      <section id="preview-panel" class="panel" aria-label="Preview">
+        <header>
+          <span class="panel-name">Preview</span>
+          <strong id="preview-title"></strong>
+        </header>
+        <div id="live-type" hidden>
+          <div class="bar">
+            <strong>Live type</strong>
+            <span class="spacer"></span>
+            <button id="live-type-another" type="button" data-icon="plus" title="Start another song"><span class="label">New song</span></button>
+            <button id="live-type-close" type="button" class="compact" data-icon="close" title="Close (Esc)" aria-label="Close (Esc)"></button>
+          </div>
+          <div id="live-type-letters" class="letters"></div>
+          <input id="live-type-input" type="text" maxlength="500" autocomplete="off" spellcheck="false" placeholder="Type a line, press Enter" />
+          <p id="live-type-hint" class="help"></p>
+        </div>
+        <div id="preview" class="slides"></div>
+        <div class="output">
+          <div class="output-head">Preview Output</div>
+          <div class="monitor-row">
+            <div id="preview-monitor" class="monitor"></div>
+            <div id="preview-tools"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="live-panel" class="panel" aria-label="Live">
+        <header>
+          <span class="panel-name">Live</span>
+          <strong id="live-title"></strong>
+          <span class="spacer"></span>
+          <span id="follow-controls" hidden>
+            <button id="follow-back" type="button" title="The slides are too early: hold them back 5 seconds">&minus;5s</button>
+            <button id="follow-forward" type="button" title="The slides are late: move on 5 seconds">+5s</button>
+            <button id="follow-sync" type="button" title="This slide's first line is being sung right now">Sync</button>
+            <button id="follow-pause" type="button" title="Stop the clock, then carry on">Pause</button>
+            <button id="follow-timing" type="button" title="Set the seconds for this song">Timing</button>
+          </span>
+          <span id="live-mode"></span>
+          <button id="live-save" type="button" class="primary" data-icon="save" hidden><span class="label">Save song</span></button>
+        </header>
+        <div id="timing-pop" hidden>
+          <h3>Timing for this song</h3>
+          <div class="row">
+            <span>Slides move later by</span>
+            <span class="stepper">
+              <button id="delay-less" type="button" aria-label="Less delay">&minus;</button>
+              <output id="delay-value">+0.0s</output>
+              <button id="delay-more" type="button" aria-label="More delay">+</button>
+            </span>
+          </div>
+          <div class="row">
+            <span>Time for each line</span>
+            <span class="stepper">
+              <button id="perline-less" type="button" aria-label="Shorter lines">&minus;</button>
+              <output id="perline-value">auto</output>
+              <button id="perline-more" type="button" aria-label="Longer lines">+</button>
+              <button id="perline-auto" type="button" title="Work it out from the words">Auto</button>
+            </span>
+          </div>
+          <p id="timing-note" class="help"></p>
+          <div class="bar">
+            <button id="timing-teach" type="button" title="Sing the song once and press Next as each slide starts">Teach it</button>
+            <button id="timing-recording" type="button" title="Play a recording and press Space as each slide starts">From a recording…</button>
+            <span class="spacer"></span>
+            <button id="timing-reset" type="button" title="Forget this song's timing and settings">Reset</button>
+          </div>
+        </div>
+        <div id="live-slides" class="slides"></div>
+        <div class="output">
+          <div class="output-head">Live Output</div>
+          <div class="monitor-row">
+            <div id="live-monitor" class="monitor"></div>
+            <div id="live-tools">
+              <div id="live-flag" role="status"></div>
+              <div class="output-bar">
+                <div id="live-info"></div>
+                <div class="controls">
+                  <button id="prev" type="button" data-icon="previous" title="Previous slide" aria-label="Previous slide"></button>
+                  <button id="next" type="button" data-icon="next" title="Next slide" aria-label="Next slide"></button>
+                </div>
+              </div>
+              <div id="next-label"></div>
+              <div id="follow-status" hidden>
+                <meter id="follow-level" min="0" max="1" low="0.05" optimum="0.5" hidden></meter>
+                <span id="follow-text"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="splitter" title="Drag to resize"></div>
+
+    <section id="resources" aria-label="Library">
+      <div id="tabbar">
+        <nav id="tabs">
+          <button type="button" data-tab="songs" class="active">Songs</button>
+          <button type="button" data-tab="online">Online</button>
+          <button type="button" data-tab="media">Media</button>
+          <button type="button" data-tab="themes">Themes</button>
+          <button type="button" data-tab="messages">Presentations</button>
+          <button type="button" data-tab="assistant">AI Assistant</button>
+        </nav>
+      </div>
+
+      <div id="tab-songs" class="tab">
+        <aside class="tree">
+          <div class="searchbox">
+            <button type="button" id="search-field" data-menu title="Search in…" aria-haspopup="true"></button>
+            <input id="search" type="search" placeholder="Search any field" title="Search titles, singers and lyrics (Ctrl+K)" autocomplete="off" spellcheck="false" />
+          </div>
+          <h3>Songs</h3>
+          <button type="button" id="show-all" class="active" data-icon="music">All songs</button>
+          <button type="button" id="show-drafts" data-icon="edit">Drafts</button>
+        </aside>
+        <div id="library">
+          <div id="table-wrap">
+            <table id="songs-table">
+              <thead><tr><th>Title</th><th>Author</th><th>Copyright</th></tr></thead>
+              <tbody id="results"></tbody>
+            </table>
+          </div>
+          <div class="library-footer">
+            <button id="add-menu" type="button" class="compact" data-icon="plus" title="Add songs" aria-label="Add songs" data-menu></button>
+            <button id="gear-menu" type="button" class="compact" data-icon="more" title="Options for the chosen song" aria-label="Options for the chosen song" data-menu></button>
+            <span id="results-count"></span>
+            <select id="added-filter" title="Show the songs added in…" aria-label="Date added">
+              <option value="">Added: any time</option>
+              <option value="today">Added today</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 3 months</option>
+              <option value="date">Since a date…</option>
+            </select>
+            <input id="added-date" type="date" aria-label="Added since" hidden />
+            <button id="select-all" type="button" title="Choose every song shown">Select all</button>
+            <button id="send-songs" type="button" title="Save the chosen songs as one file for another church">Send…</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-online" class="tab" hidden>
+        <div id="finder">
+          <div class="finder-left">
+            <div class="bar">
+              <div class="searchbox" data-icon="globe">
+                <input id="finder-input" type="search" placeholder="Title, singer, or a line from the song" autocomplete="off" spellcheck="false" />
+              </div>
+              <button id="finder-search" type="button" class="primary" data-icon="search"><span class="label">Search</span></button>
+              <button id="finder-listen" type="button" data-icon="mic" title="Listen (M)"><span class="label">Listen</span></button>
+            </div>
+            <div id="finder-mic" class="bar" hidden>
+              <span id="finder-engine" class="badge"></span>
+              <select id="finder-device" aria-label="Microphone" title="Microphone"></select>
+              <meter id="finder-level" min="0" max="1" low="0.05" optimum="0.5"></meter>
+            </div>
+            <p id="finder-status" role="status"></p>
+            <p id="finder-heard"></p>
+            <button id="finder-audd" type="button" title="Uses one request from your AudD account" hidden>Ask AudD (uses 1 request)</button>
+            <button id="finder-other" type="button" title="Gospel songs only, unless you ask" hidden>Show other songs</button>
+            <ul id="finder-results"></ul>
+          </div>
+          <div id="finder-chosen"></div>
+        </div>
+      </div>
+
+      <div id="tab-media" class="tab" hidden>
+        <aside class="tree" id="media-kinds">
+          <h3>Media</h3>
+          <button type="button" class="active" data-kind="" data-icon="swatches">All</button>
+          <button type="button" data-kind="video" data-icon="film">Videos</button>
+          <button type="button" data-kind="image" data-icon="image">Images</button>
+        </aside>
+        <div class="content">
+          <div id="media-grid" class="gallery"></div>
+          <div class="library-footer">
+            <button id="media-add" type="button" class="compact" data-icon="plus" title="Add pictures (JPG, PNG, WebP, GIF) or videos (MP4, WebM)" aria-label="Add media"></button>
+            <span id="media-status" role="status"></span>
+          </div>
+          <input id="media-file" type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden />
+        </div>
+      </div>
+
+      <div id="tab-themes" class="tab" hidden>
+        <aside class="tree">
+          <h3>Themes</h3>
+          <button type="button" class="active" data-icon="swatches">All themes</button>
+        </aside>
+        <div class="content">
+          <div id="theme-grid" class="gallery"></div>
+          <div class="library-footer">
+            <button id="theme-new" type="button" class="compact" data-icon="plus" title="New theme" aria-label="New theme"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-assistant" class="tab" hidden>
+        <aside class="tree">
+          <h3>AI Assistant</h3>
+          <div id="ai-modes"></div>
+          <button id="ai-change-key" type="button" class="ai-key-button">AI key…</button>
+        </aside>
+        <div class="content ai">
+          <div id="ai-setup" hidden>
+            <p>Choose the AI service and paste its key once. Everyone on this laptop can then use the assistant without signing in.</p>
+            <div class="ai-row">
+              <select id="ai-provider" aria-label="AI service"></select>
+              <input id="ai-key" type="password" placeholder="Paste the key" autocomplete="off" spellcheck="false" maxlength="400" />
+              <button id="ai-key-save" type="button" class="primary">Save</button>
+            </div>
+            <p id="ai-key-result" role="status"></p>
+          </div>
+          <div id="ai-thread" aria-live="polite"></div>
+          <form id="ai-form" class="ai-row">
+            <textarea id="ai-prompt" rows="2" maxlength="3000" placeholder="Ask the assistant…"></textarea>
+            <button id="ai-send" type="submit" class="primary">Ask</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="tab-messages" class="tab" hidden>
+        <aside class="tree">
+          <h3>Presentations</h3>
+          <button id="message-all" type="button" class="active" data-icon="queue">All presentations</button>
+          <button id="message-new-side" type="button" data-icon="plus">New presentation…</button>
+          <p class="help side-help">Slides for what is preached: points, scripture, prayer points. Type them while the pastor speaks.</p>
+        </aside>
+        <div class="content">
+          <div id="message-grid" class="gallery"></div>
+          <div class="library-footer">
+            <button id="message-new" type="button" class="compact" data-icon="plus" title="New presentation from a template" aria-label="New presentation"></button>
+            <button id="message-import" type="button" class="compact" data-icon="import" title="Open a presentation file" aria-label="Open a presentation file"></button>
+            <span id="message-status" role="status"></span>
+          </div>
+          <input id="message-file" type="file" accept=".json,.nnwom-message,application/json" hidden />
+        </div>
+      </div>
+    </section>
+
+    <input id="import-file" type="file" accept=".txt,.lrc,.nnwomsongs,text/plain,image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" multiple hidden />
+
+    <dialog id="message-templates">
+      <h2>New presentation</h2>
+      <label class="stack">Title
+        <input id="message-title" type="text" maxlength="200" placeholder="For example: Faith that moves" />
+      </label>
+      <div id="template-grid" class="gallery"></div>
+      <div class="bar">
+        <span class="spacer"></span>
+        <button type="button" data-close>Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="message-editor">
+      <div class="me">
+        <header class="me-head">
+          <input id="me-title" type="text" maxlength="200" aria-label="Title of the presentation" />
+          <span class="spacer"></span>
+          <span id="me-status" role="status"></span>
+          <button id="me-live" type="button" title="Save and show this slide on the projector">Show live</button>
+          <button id="me-apply" type="button" class="primary" title="Save (Ctrl+S). If the presentation is on screen it updates.">Save</button>
+          <button id="me-close" type="button">Close</button>
+        </header>
+        <aside class="me-slides">
+          <ol id="me-list"></ol>
+          <div class="me-bar">
+            <button id="me-add" type="button" class="compact" title="Add a slide like this one">Add</button>
+            <button id="me-dup" type="button" class="compact">Copy</button>
+            <button id="me-up" type="button" class="compact" aria-label="Move up" data-icon="up"></button>
+            <button id="me-down" type="button" class="compact" aria-label="Move down" data-icon="down"></button>
+            <button id="me-del" type="button" class="compact" aria-label="Delete slide" data-icon="trash"></button>
+          </div>
+        </aside>
+        <div class="me-stage">
+          <div id="me-canvas" class="me-canvas"><div id="me-view"></div><div id="me-handles"></div></div>
+          <p class="help">Drag anything to move it. Drag its corner to resize. Double-click a text to type in it.</p>
+        </div>
+        <div class="me-side">
+          <section>
+            <h3>Slide</h3>
+            <label class="stack">Name <input id="me-label" type="text" maxlength="60" /></label>
+            <label class="stack">Words
+              <textarea id="me-lines" rows="5" spellcheck="true"></textarea>
+            </label>
+            <div class="me-row">
+              <label>Colour <input id="me-text-color" type="color" /></label>
+              <label>Size <input id="me-text-size" type="range" min="40" max="220" step="5" /></label>
+            </div>
+            <div class="me-row" id="me-align">
+              <button type="button" data-align="left">Left</button>
+              <button type="button" data-align="center">Centre</button>
+              <button type="button" data-align="right">Right</button>
+            </div>
+            <div class="me-row" id="me-position">
+              <button type="button" data-position="top">Top</button>
+              <button type="button" data-position="center">Middle</button>
+              <button type="button" data-position="bottom">Bottom</button>
+            </div>
+          </section>
+          <section>
+            <h3>Background</h3>
+            <div class="me-row">
+              <select id="me-bg-type" aria-label="Background kind">
+                <option value="color">Colour</option>
+                <option value="image">Picture</option>
+                <option value="video">Video</option>
+              </select>
+              <input id="me-bg-color" type="color" aria-label="Colour" />
+              <input id="me-bg-color2" type="color" aria-label="Second colour" title="Second colour (a soft gradient)" />
+            </div>
+            <div id="me-media" class="me-media"></div>
+            <label class="stack" id="me-dim-row">Darken the picture <input id="me-bg-dim" type="range" min="0" max="90" step="5" /></label>
+            <button id="me-bg-all" type="button" class="compact">Use this background on every slide</button>
+          </section>
+          <section>
+            <h3>Text and shapes</h3>
+            <div class="me-row">
+              <button id="me-add-text" type="button" class="compact" title="Add a box of words you can place anywhere">Add text box</button>
+            </div>
+            <div id="me-main-tools" class="me-row" hidden>
+              <span class="help">The slide's own words. Drag to place them.</span>
+              <button id="me-main-reset" type="button" class="compact">Put back in the middle</button>
+            </div>
+            <div id="me-text-tools" class="me-row" hidden>
+              <label>Colour <input id="me-tx-color" type="color" /></label>
+              <label>Size <input id="me-tx-size" type="range" min="20" max="240" step="5" /></label>
+              <button id="me-tx-bold" type="button" class="compact" aria-label="Bold"><b>B</b></button>
+              <button id="me-tx-italic" type="button" class="compact" aria-label="Italic"><i>I</i></button>
+              <span id="me-tx-align" class="me-row">
+                <button type="button" class="compact" data-align="left">Left</button>
+                <button type="button" class="compact" data-align="center">Centre</button>
+                <button type="button" class="compact" data-align="right">Right</button>
+              </span>
+              <button id="me-tx-del" type="button" class="compact">Delete text</button>
+            </div>
+            <div id="me-shapes" class="me-shapes"></div>
+            <div id="me-shape-tools" class="me-row" hidden>
+              <label>Fill <input id="me-sh-fill" type="color" /></label>
+              <label>Outline <input id="me-sh-stroke" type="color" /></label>
+              <label>Width <input id="me-sh-width" type="range" min="0" max="20" step="1" /></label>
+              <label>See-through <input id="me-sh-opacity" type="range" min="10" max="100" step="5" /></label>
+              <label>Turn <input id="me-sh-rotate" type="range" min="-180" max="180" step="5" /></label>
+              <button id="me-sh-front" type="button" class="compact">Bring forward</button>
+              <button id="me-sh-back" type="button" class="compact">Send back</button>
+              <button id="me-sh-del" type="button" class="compact">Delete shape</button>
+            </div>
+          </section>
+          <section>
+            <button id="me-export" type="button" class="compact">Save as a file</button>
+          </section>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="editor">
+      <form method="dialog">
+        <h2 id="editor-heading"></h2>
+        <div id="ed-toolbar" class="ed-toolbar">
+          <select id="ed-font" title="Font" aria-label="Font"></select>
+          <div class="segmented">
+            <button id="ed-smaller" type="button" title="Smaller text">A−</button>
+            <button id="ed-larger" type="button" title="Larger text">A+</button>
+          </div>
+          <label class="swatch" title="Text colour"><input id="ed-color" type="color" /></label>
+          <div class="segmented">
+            <button id="ed-bold" type="button" title="Bold"><b>B</b></button>
+            <button id="ed-italic" type="button" title="Italic"><i>I</i></button>
+            <button id="ed-caps" type="button" title="CAPITALS">Aa</button>
+            <button id="ed-shadow" type="button" title="Shadow">S</button>
+          </div>
+          <div class="segmented" id="ed-align">
+            <button type="button" data-align="left" title="Align left">&#9776;</button>
+            <button type="button" data-align="center" title="Centre">&#9776;</button>
+            <button type="button" data-align="right" title="Align right">&#9776;</button>
+          </div>
+          <div class="segmented" id="ed-position">
+            <button type="button" data-position="top" title="Top">&#8593;</button>
+            <button type="button" data-position="middle" title="Middle">&#8597;</button>
+            <button type="button" data-position="bottom" title="Bottom">&#8595;</button>
+          </div>
+          <button id="ed-reset" type="button">Reset styles</button>
+          <span class="spacer"></span>
+          <button id="ed-inspector-toggle" type="button">Inspector</button>
+        </div>
+        <div class="ed-body">
+          <div class="ed-words">
+            <div id="editor-letters" class="letters"></div>
+            <textarea id="editor-text" spellcheck="false"></textarea>
+          </div>
+          <div class="ed-stage">
+            <div id="ed-canvas" class="ed-canvas"><div id="ed-slide" class="ed-slide"></div></div>
+            <div id="ed-slides" class="ed-slides"></div>
+          </div>
+          <div id="ed-inspector" class="ed-inspector" hidden>
+            <h3>Info</h3>
+            <div class="grid">
+              <label for="ed-title">Title</label>
+              <input id="ed-title" type="text" data-key="Title" />
+              <label for="ed-author">Author</label>
+              <input id="ed-author" type="text" data-key="Artist" />
+              <label for="ed-copyright">Copyright</label>
+              <input id="ed-copyright" type="text" data-key="Credit" />
+            </div>
+            <h3>Slide</h3>
+            <div class="grid">
+              <label for="ed-theme">Theme</label>
+              <select id="ed-theme"></select>
+              <label for="ed-lines">Lines</label>
+              <select id="ed-lines">
+                <option value="">Usual</option>
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+                <option>5</option>
+              </select>
+            </div>
+            <h3>Text</h3>
+            <div class="grid">
+              <label for="ed-outline">Outline</label>
+              <input id="ed-outline" type="range" min="0" max="8" />
+              <label for="ed-size">Size</label>
+              <input id="ed-size" type="number" min="20" max="300" />
+            </div>
+          </div>
+        </div>
+        <p class="help">
+          <code>Title:</code> <code>Artist:</code> <code>Order: V1 C V2 C</code>
+          &nbsp; <code>[Verse 1]</code> <code>[Chorus]</code> <code>[Bridge]</code>
+        </p>
+        <p id="editor-error" class="error" role="alert"></p>
+        <div class="bar">
+          <label>
+            Status
+            <select id="editor-status">
+              <option value="approved">Approved</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
+          <span class="spacer"></span>
+          <button id="editor-cancel" type="button">Cancel</button>
+          <button id="editor-save" type="button" class="primary">Save (Ctrl+S)</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="theme-editor">
+      <form id="theme-form">
+        <h2 id="theme-heading">Theme</h2>
+        <div class="theme-layout">
+          <div class="grid">
+            <label for="th-name">Name</label>
+            <input id="th-name" name="name" type="text" maxlength="60" required />
+            <label for="th-font">Font</label>
+            <select id="th-font" name="font">
+              <option>Noto Sans</option>
+              <option>Arial</option>
+              <option>Calibri</option>
+              <option>Georgia</option>
+              <option>Times New Roman</option>
+              <option>Trebuchet MS</option>
+              <option>Verdana</option>
+              <option>Impact</option>
+            </select>
+            <label for="th-size">Text size</label>
+            <input id="th-size" name="text_size" type="number" min="20" max="300" required />
+            <span>Style</span>
+            <div class="bar">
+              <label><input name="bold" type="checkbox" /> Bold</label>
+              <label><input name="italic" type="checkbox" /> Italic</label>
+              <label><input name="uppercase" type="checkbox" /> CAPITALS</label>
+              <label><input name="shadow" type="checkbox" /> Shadow</label>
+            </div>
+            <label for="th-color">Text colour</label>
+            <input id="th-color" name="text_color" type="color" />
+            <label for="th-outline">Outline</label>
+            <input id="th-outline" name="outline" type="range" min="0" max="8" />
+            <label for="th-align">Alignment</label>
+            <div class="bar">
+              <select id="th-align" name="align">
+                <option value="left">Left</option>
+                <option value="center">Centre</option>
+                <option value="right">Right</option>
+              </select>
+              <select name="position" aria-label="Position">
+                <option value="top">Top</option>
+                <option value="middle">Middle</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </div>
+            <label for="th-bg">Background</label>
+            <select id="th-bg" name="background_type">
+              <option value="color">Colour</option>
+              <option value="image">Picture</option>
+              <option value="video">Video</option>
+            </select>
+            <span>Colours</span>
+            <div class="bar">
+              <input name="background_color" type="color" title="Top colour" />
+              <input name="background_color2" type="color" title="Bottom colour" />
+              <span class="help">top and bottom</span>
+            </div>
+            <label for="th-media">Picture / video</label>
+            <div class="bar">
+              <select id="th-media" name="media_id"></select>
+              <button id="th-upload" type="button">Upload…</button>
+            </div>
+            <label for="th-dim">Darken background</label>
+            <input id="th-dim" name="dim" type="range" min="0" max="90" />
+            <label for="th-transition">Slide change</label>
+            <select id="th-transition" name="transition">
+              <option value="fade">Fade</option>
+              <option value="none">Cut</option>
+            </select>
+            <span>Title and author</span>
+            <label><input name="show_footer" type="checkbox" /> Show on the first slide</label>
+          </div>
+          <div>
+            <div id="theme-sample" class="monitor"></div>
+            
+          </div>
+        </div>
+        <p id="theme-error" class="error" role="alert"></p>
+        <div class="bar">
+          <span class="spacer"></span>
+          <button type="button" data-close>Cancel</button>
+          <button type="submit" class="primary">Save theme</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="countdown" class="narrow">
+      <form id="countdown-form">
+        <h2>Countdown</h2>
+        <div class="grid">
+          <label for="cd-label">Words above the clock</label>
+          <input id="cd-label" type="text" maxlength="100" value="Service starts in" />
+          <label for="cd-minutes">Minutes</label>
+          <input id="cd-minutes" type="number" min="1" max="1440" value="5" />
+          <label for="cd-time">or until the time</label>
+          <input id="cd-time" type="time" />
+        </div>
+        <p id="countdown-error" class="error" role="alert"></p>
+        <div class="bar">
+          <button id="cd-stop" type="button">Stop countdown</button>
+          <span class="spacer"></span>
+          <button type="button" data-close>Close</button>
+          <button type="submit" class="primary">Start</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="sync-song" class="sync">
+      <h2>Sync with a recording</h2>
+      <div class="sync-top">
+        <button id="sync-pick" type="button">Choose recording…</button>
+        <span id="sync-pick-name" class="help">No recording chosen</span>
+        <input id="sync-file" type="file" accept="audio/*,video/mp4" hidden />
+      </div>
+      <audio id="sync-audio" controls tabindex="-1"></audio>
+      <label class="check"><input id="sync-learn" type="checkbox" checked /> Also let Listen name this song from the recording</label>
+      <p id="sync-known" class="help"></p>
+      <p class="help">Play it, and press <kbd>Space</kbd> as each slide's first words are sung. <kbd>Backspace</kbd> undoes the last one. <kbd>&larr;</kbd> <kbd>&rarr;</kbd> skip 3 seconds.</p>
+      <ol id="sync-rows"></ol>
+      <div class="bar">
+        <span id="sync-count" class="help"></span>
+        <span class="spacer"></span>
+        <button id="sync-undo" type="button">Undo</button>
+        <button id="sync-mark" type="button">Mark (Space)</button>
+        <button type="button" data-close>Cancel</button>
+        <button id="sync-save" type="button" class="primary" disabled>Save</button>
+      </div>
+    </dialog>
+
+    <dialog id="save-schedule" class="narrow ask">
+      <h2>Confirm</h2>
+      <p>The current Schedule is not saved. Would you like to save it now?</p>
+      <p class="help">It is saved as a file in Nnwom's data folder, and can be opened again with File &gt; Open schedule.</p>
+      <div class="bar">
+        <span class="spacer"></span>
+        <button id="save-yes" type="button" class="primary">Yes</button>
+        <button id="save-no" type="button">No</button>
+        <button id="save-cancel" type="button">Cancel</button>
+      </div>
+    </dialog>
+
+    <dialog id="open-schedule" class="narrow">
+      <h2>Open schedule</h2>
+      <ul id="open-schedule-list" class="file-list"></ul>
+      <div class="bar">
+        <span class="spacer"></span>
+        <button id="open-browse" type="button">Browse…</button>
+        <button type="button" data-close>Close</button>
+      </div>
+    </dialog>
+
+    <dialog id="settings">
+      <form id="settings-form">
+        <h2>Settings</h2>
+        <div class="grid">
+          <h3>Slides and search</h3>
+          <span></span>
+          <label for="set-lines">Lines per slide</label>
+          <select id="set-lines" name="lines_per_slide">
+            <option>1</option>
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+          </select>
+          <label for="set-min">Smallest text size</label>
+          <input id="set-min" name="font_min" type="number" min="12" max="200" required />
+          <label for="set-same">Same text size on every slide</label>
+          <input id="set-same" name="same_size" type="checkbox" />
+          <label for="set-highlight">Colour the word being sung (on Auto)</label>
+          <span class="inline">
+            <input id="set-highlight" name="highlight_words" type="checkbox" />
+            <input id="set-highlight-color" name="highlight_color" type="color" value="#ffd400" aria-label="Colour of the word being sung" />
+          </span>
+          <label for="set-autosave">Keep songs found online when double-clicked</label>
+          <input id="set-autosave" name="auto_save_online" type="checkbox" />
+          <label for="set-three">Search reads 3 as ɛ (“y3da”)</label>
+          <input id="set-three" name="three_as_e" type="checkbox" />
+          <h3>Logo screen</h3>
+          <span></span>
+          <label for="set-logo">Logo picture</label>
+          <select id="set-logo" name="logo_media"></select>
+          <label for="set-church">or church name</label>
+          <input id="set-church" name="church_name" type="text" maxlength="100" />
+          <h3>Listening</h3>
+          <span></span>
+          <label for="set-engine">Turn singing into words with</label>
+          <select id="set-engine" name="listen_engine">
+            <option value="auto">Automatic (Whisper if installed)</option>
+            <option value="whisper">Whisper, on this laptop (free)</option>
+            <option value="browser">Chrome speech (free, needs internet)</option>
+          </select>
+          <label for="set-language">Whisper language</label>
+          <select id="set-language" name="whisper_language">
+            <option value="en">English</option>
+            <option value="auto">Let it guess</option>
+          </select>
+          <h3>Automatic slides</h3>
+          <span></span>
+          <label for="set-follow-mode">Move slides by</label>
+          <select id="set-follow-mode" name="follow_mode">
+            <option value="time">Time (lines and words)</option>
+            <option value="words">The singing (microphone)</option>
+            <option value="both">Time and the singing (waits until a line is sung)</option>
+          </select>
+          <label for="set-follow">Time for each line (no timing found)</label>
+          <select id="set-follow" name="follow_seconds">
+            <option value="0">Automatic (by words)</option>
+            <option value="2">2 seconds</option>
+            <option value="3">3 seconds</option>
+            <option value="4">4 seconds</option>
+            <option value="5">5 seconds</option>
+            <option value="6">6 seconds</option>
+            <option value="8">8 seconds</option>
+            <option value="10">10 seconds</option>
+          </select>
+          <label for="set-audd">AudD token (paid, optional)</label>
+          <input id="set-audd" name="audd_token" type="text" maxlength="100" autocomplete="off" spellcheck="false" />
+          <label for="set-ai-provider">AI service</label>
+          <select id="set-ai-provider" name="ai_provider"></select>
+          <label for="set-ai-key">AI key</label>
+          <input id="set-ai-key" name="ai_key" type="password" maxlength="400" autocomplete="off" spellcheck="false" />
+          <label for="set-ai-model">AI model (empty is fine)</label>
+          <input id="set-ai-model" name="ai_model" type="text" maxlength="80" autocomplete="off" spellcheck="false" />
+          <span></span>
+          <span><button id="set-ai-test" type="button">Test the key</button> <span id="set-ai-result" role="status"></span></span>
+          <h3>Gospel library</h3>
+          <span></span>
+          <span id="gospel-status">Gospel songs saved</span>
+          <span class="inline">
+            <button id="gospel-button" type="button">Download lyrics</button>
+          </span>
+        </div>
+        <p class="help">Saves lyrics on this laptop for search by a line, and for Listen without internet. Needs internet and a few minutes. Use it only if your church is licensed to show these songs.</p>
+        <p class="help">AudD is used only when you press <strong>Ask AudD</strong>.</p>
+        <p class="help">OBS address: <code id="obs-url"></code></p>
+        <p id="settings-error" class="error" role="alert"></p>
+        <div class="bar">
+          <span class="spacer"></span>
+          <button type="button" data-close>Cancel</button>
+          <button type="submit" class="primary">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="remote" class="narrow">
+      <h2>Phone remote</h2>
+      <p>Same Wi-Fi as this laptop, then scan.</p>
+      <img id="remote-qr" alt="QR code for the phone remote" hidden />
+      <ul id="remote-urls"></ul>
+      <p>PIN: <strong id="remote-pin"></strong></p>
+      <form id="pin-form" class="bar">
+        <label for="new-pin">Change PIN</label>
+        <input id="new-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 digits" required />
+        <button type="submit">Save PIN</button>
+      </form>
+      <div class="bar">
+        <span class="spacer"></span>
+        <button type="button" data-close>Close</button>
+      </div>
+    </dialog>
+
+    <dialog id="log">
+      <h2>Service log</h2>
+      <div class="bar">
+        <label>Date <input id="log-date" type="date" /></label>
+        <label><input id="log-all" type="checkbox" /> Show every change</label>
+        <span class="spacer"></span>
+        <button id="log-download" type="button">Download (CSV)</button>
+        <button type="button" data-close>Close</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Song</th><th>Event</th><th>From</th></tr>
+        </thead>
+        <tbody id="log-rows"></tbody>
+      </table>
+    </dialog>
+
+    <dialog id="tour">
+      <div id="tour-stage" class="tour-stage"></div>
+      <div class="tour-bar">
+        <button id="tour-skip" type="button">Skip</button>
+        <div id="tour-dots" class="tour-dots"></div>
+        <button id="tour-back" type="button">Back</button>
+        <button id="tour-next" type="button" class="primary">Next</button>
+      </div>
+    </dialog>
+
+    <dialog id="help">
+      <h2>Help</h2>
+      <p><button id="tour-again" type="button" class="primary">Quick tour</button></p>
+      <dl>
+        <dt>Schedule</dt>
+        <dd>Songs, pictures and videos for one service, in order. Double-click to show. The arrow opens a song's slides.</dd>
+        <dt>Preview</dt>
+        <dd>Get it ready here. <strong>Go Live</strong> shows it.</dd>
+        <dt>Live</dt>
+        <dd>What the congregation sees. Click a slide to jump to it.</dd>
+        <dt>Drag and drop</dt>
+        <dd>Drag a song, picture, video or file to Schedule, Preview or Live. Drop a picture,
+          video or theme on the small Preview screen to change how a song looks.</dd>
+        <dt>Preview panel</dt>
+        <dd>Switch it off in the <strong>View</strong> menu to give Live more room.</dd>
+        <dt>Logo, Black, Clear</dt>
+        <dd>Show the logo, black the screen, or hide the words. Press again to return.</dd>
+      </dl>
+      <h3>Keys</h3>
+      <dl class="keys">
+        <dt><kbd>Ctrl K</kbd></dt><dd>Search songs</dd>
+        <dt><kbd>Enter</kbd></dt><dd>Go Live</dd>
+        <dt><kbd>Space</kbd> <kbd>PageDown</kbd></dt><dd>Next slide; play or pause a video</dd>
+        <dt><kbd>PageUp</kbd></dt><dd>Previous slide</dd>
+        <dt><kbd>1</kbd> to <kbd>9</kbd>, <kbd>C</kbd></dt><dd>Jump to a section, or the chorus</dd>
+        <dt><kbd>G</kbd> <kbd>B</kbd> <kbd>X</kbd></dt><dd>Logo, Black, Clear</dd>
+        <dt><kbd>F</kbd> <kbd>M</kbd> <kbd>L</kbd></dt><dd>Search online, Listen, Live type</dd>
+        <dt><kbd>A</kbd></dt><dd>Automatic slides: the next slide comes by itself</dd>
+        <dt><kbd>Alt E</kbd> <kbd>Alt O</kbd></dt><dd>Type ɛ and ɔ (with Shift: Ɛ and Ɔ)</dd>
+      </dl>
+      <div class="bar">
+        <span class="spacer"></span>
+        <button type="button" data-close>Close</button>
+      </div>
+    </dialog>
+
+    <ul id="menu" hidden></ul>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/static/operator/app.js"></script>
+  </body>
+</html>
