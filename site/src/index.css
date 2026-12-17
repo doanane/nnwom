@@ -1,0 +1,113 @@
+/* Hallmark · shape: Workbench with a pinned reel · genre: atmospheric · theme: Kiln (deal 1/3, seed dark-motion-church-lyrics-e799·7ac4688d·2026-12-17·r0) · job: try · draw: manual
+ * hero: Stage, the projector built in depth on the right · nav: edge-aligned wordmark, four links, one action · footer: a mast over the links · imagery: the product built in 3D · signature: a projector screen whose words light one by one as they are sung · kiln: ember
+ * axes: dark/high-contrast-serif/warm · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the support page is mostly a list, kept plain on purpose so it reads fast on a bad connection */
+@import "tailwindcss";
+
+@theme {
+  --color-paper: oklch(13% 0.012 40);
+  --color-paper-2: oklch(17.5% 0.016 40);
+  --color-paper-3: oklch(22% 0.018 40);
+  --color-ink: oklch(94% 0.02 80);
+  --color-ink-2: oklch(84% 0.025 70);
+  --color-muted: oklch(72% 0.03 60);
+  --color-rule: oklch(96% 0.01 80 / 0.12);
+  --color-accent: oklch(70% 0.2 45);
+  --color-accent-ink: oklch(14% 0.02 40);
+  --color-focus: oklch(76% 0.19 56);
+  --color-heat-0: oklch(12% 0.012 40);
+  --color-heat-1: oklch(22% 0.07 22);
+  --color-heat-2: oklch(40% 0.16 27);
+  --color-heat-3: oklch(60% 0.21 36);
+  --color-heat-4: oklch(76% 0.19 56);
+  --color-heat-5: oklch(89% 0.14 78);
+  --color-device: oklch(15% 0.01 260);
+  --color-device-2: oklch(11% 0.01 260);
+  --color-device-edge: oklch(30% 0.01 260);
+  --glow: 1;
+
+  --font-display: "Boska", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  --radius-card: 28px;
+  --radius-well: 16px;
+  --shadow-card: 0 50px 90px -30px oklch(8% 0.01 40 / 0.5);
+
+  --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-display--line-height: 1.02;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
+  --text-display-s--line-height: 1.04;
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
+  --text-section--line-height: 1.05;
+  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --text-lead--line-height: 1.45;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-bob: bob 7s var(--ease-in-out) infinite alternate;
+  --animate-blink: blink 1s steps(2) infinite;
+}
+
+/* The light look: warm paper, dark ink, a deeper ember so white letters on it stay readable. */
+[data-theme="light"] {
+  --color-paper: oklch(97.5% 0.012 80);
+  --color-paper-2: oklch(94.8% 0.016 78);
+  --color-paper-3: oklch(91% 0.02 75);
+  --color-ink: oklch(20% 0.02 40);
+  --color-ink-2: oklch(33% 0.025 45);
+  --color-muted: oklch(46% 0.03 50);
+  --color-rule: oklch(20% 0.02 40 / 0.13);
+  --color-accent: oklch(58% 0.19 42);
+  --color-accent-ink: oklch(99% 0.01 80);
+  --color-focus: oklch(50% 0.19 45);
+  --shadow-card: 0 40px 70px -28px oklch(30% 0.04 40 / 0.35);
+  --glow: 0.45;
+}
+
+@keyframes bob { from { translate: 0 -7px; } to { translate: 0 9px; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes sheen { 0%, 60% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+@utility wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (min-width: 40rem) { padding-inline: 24px; }
+  @media (min-width: 64rem) { padding-inline: 64px; }
+}
+
+@layer base {
+  html, body { overflow-x: clip; }
+  html { scroll-padding-top: 6rem; scrollbar-color: var(--color-muted) var(--color-paper); }
+  body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+  ::selection { background: color-mix(in oklab, var(--color-accent) 35%, transparent); }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 500; font-synthesis: none; letter-spacing: -0.02em; overflow-wrap: break-word; min-width: 0; text-wrap: balance; margin: 0; }
+  p { margin: 0; text-wrap: pretty; }
+  code, kbd { font-family: var(--font-mono); font-size: 0.88em; padding: 2px 8px; border-radius: 6px; background: var(--color-paper-3); }
+  a { text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+}
+
+/* The depth scene. Only transform and opacity move. */
+.rig { transform-style: preserve-3d; transform: rotateY(calc(-12deg + var(--mx, 0) * 8deg)) rotateX(calc(6deg + var(--my, 0) * -6deg)); will-change: transform; }
+.layer { position: absolute; transform-style: preserve-3d; animation: var(--animate-bob); }
+.sheen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, color-mix(in oklab, var(--color-ink) 9%, transparent) 50%, transparent 62%); transform: translateX(-120%); animation: sheen 9s var(--ease-in-out) 2s infinite; }
+
+/* The reel */
+.card3d { transform-origin: 20% 60%; transform: translateY(-50%) translate3d(calc(var(--d, 0) * 9%), calc(var(--d, 0) * -22%), calc(var(--d, 0) * -230px)) rotateY(-16deg) rotateX(7deg); }
+.card3d::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-paper); opacity: var(--dim, 0); pointer-events: none; }
+
+/* Reveal on scroll */
+.rv { opacity: 0; translate: 0 28px; transition: opacity 700ms var(--ease-out), translate 700ms var(--ease-out); transition-delay: calc(var(--i, 0) * 80ms); }
+.rv[data-in="true"] { opacity: 1; translate: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .layer, .sheen::after { animation: none; }
+  .rv { opacity: 1; translate: 0 0; transition: none; }
+  .rig { transform: rotateY(-12deg) rotateX(6deg); }
+  * { scroll-behavior: auto !important; }
+}
