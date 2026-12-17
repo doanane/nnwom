@@ -4,7 +4,7 @@ Nnwom means "songs" in Twi. The name can change later.
 
 ## 1. What we are building
 
-A lyrics projection app for Ghanaian churches. It helps the media team get the right song lyrics on screen fast, including during spontaneous worship when the worship leader starts a song that was not planned.
+A lyrics projection app for churches anywhere in the world, made in Ghana. It helps the media team get the right song lyrics on screen fast, including during spontaneous worship when the worship leader starts a song that was not planned.
 
 The long-term goal is an app that listens to the worship leader and follows the lyrics automatically. **We are not building that yet.** Phase 1 is a fast, reliable, offline lyrics system that a media team can use on a real Sunday with no AI at all. The AI features come later and will plug into what we build now.
 
