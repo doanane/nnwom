@@ -1,0 +1,410 @@
+body {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  touch-action: manipulation;
+  user-select: none;
+  background: #2b2b2b;
+  color: #e6e6e6;
+}
+
+#banner {
+  padding: 8px;
+  background: #a33a32;
+  text-align: center;
+  font-weight: 700;
+}
+
+#login {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(100%, 360px);
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+
+#pin,
+#search {
+  padding: 14px;
+  border: 1px solid #1b1b1b;
+  border-radius: 6px;
+  background: #1f1f1f;
+  color: inherit;
+  font-size: 2.4rem;
+  letter-spacing: 0.5em;
+  text-align: center;
+}
+
+#search {
+  font-size: 1.1rem;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  background: #4a4a4a;
+  color: inherit;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  min-height: 48px;
+}
+
+button:active {
+  filter: brightness(1.35);
+}
+
+button.primary {
+  background: #3b6fd1;
+}
+
+button.on {
+  background: #a33a32;
+}
+
+#login-error,
+#error {
+  margin: 0;
+  min-height: 1.2em;
+  color: #ff9a90;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+#controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#info {
+  padding: 8px 12px 0;
+  text-align: center;
+}
+
+#title {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#position {
+  min-height: 1.2em;
+  color: #e0b24a;
+  font-size: 0.85rem;
+}
+
+.tab {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  padding: 6px 8px;
+  gap: 8px;
+}
+
+.tab[hidden] {
+  display: none;
+}
+
+/* ---- Slides: a strip on the left, the controls on the right */
+
+#tab-slides {
+  flex-direction: row;
+}
+
+/* Both, only the slides, or only the buttons (the Both / Slides / Controls bar) */
+#view {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+#view[hidden] {
+  display: none;
+}
+
+#view button {
+  flex: 1;
+  min-height: 34px;
+  font-size: 0.85rem;
+  background: #333;
+}
+
+#view button.on-view {
+  background: #3b6fd1;
+}
+
+#tab-slides[data-view="strip"] #stage,
+#tab-slides[data-view="stage"] #strip {
+  display: none;
+}
+
+#tab-slides[data-view="strip"] #strip {
+  width: 100%;
+  border-right: 0;
+}
+
+/* A plain block, not a flex column: cards can never be squeezed on top of each other. */
+#strip {
+  flex: none;
+  width: clamp(120px, 36vw, 210px);
+  overflow-y: auto;
+  display: block;
+  padding-right: 4px;
+  border-right: 1px solid #1b1b1b;
+}
+
+.thumb {
+  display: flex;
+  gap: 5px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+  cursor: pointer;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  font-weight: 400;
+}
+
+.thumb .number {
+  flex: none;
+  width: 18px;
+  padding-top: 3px;
+  color: #a3a3a3;
+  font-size: 0.7rem;
+  text-align: right;
+}
+
+.thumb .card {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  min-height: 52px;
+  padding: 4px 6px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: #1f1f1f;
+  overflow: hidden;
+}
+
+.thumb .section {
+  margin-bottom: 2px;
+  color: #e0b24a;
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.thumb .words {
+  font-size: 0.68rem;
+  line-height: 1.25;
+}
+
+.thumb .words div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.thumb.done .card {
+  opacity: 0.55;
+}
+
+.thumb.extra .card {
+  border-style: dashed;
+  border-color: #4a4a4a;
+}
+
+.thumb.live .card {
+  border-color: #3b6fd1;
+  background: #26324a;
+}
+
+.thumb.live .number {
+  color: #fff;
+  font-weight: 700;
+}
+
+#stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.lines {
+  text-align: center;
+}
+
+#now {
+  flex: 1;
+  min-height: 3rem;
+  margin: 4px 0;
+  font-size: clamp(1.05rem, 4.6vw, 1.5rem);
+}
+
+#next {
+  color: #9a9a9a;
+  font-size: clamp(0.8rem, 3.4vw, 1rem);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.row.small {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.row.small button {
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+#forward {
+  min-height: 84px;
+  font-size: 1.6rem;
+}
+
+#prev {
+  min-height: 84px;
+}
+
+/* ---- Schedule and songs */
+
+#tab-schedule,
+#tab-songs,
+#tab-auto {
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+#schedule-name {
+  margin: 4px 4px 0;
+  font-size: 1rem;
+  color: #a3a3a3;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: #1f1f1f;
+  font-size: 1.05rem;
+}
+
+.list li .meta {
+  display: block;
+  color: #9a9a9a;
+  font-size: 0.8rem;
+}
+
+.list li.live {
+  border-color: #3b6fd1;
+  background: #26324a;
+}
+
+.list li.sung .title {
+  text-decoration: line-through;
+  color: #8a8a8a;
+}
+
+.list li .kind {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #4a4a4a;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+
+.empty {
+  padding: 18px 8px;
+  color: #9a9a9a;
+  text-align: center;
+}
+
+/* ---- Automatic slides */
+
+#auto-status {
+  margin: 8px 0;
+  min-height: 2.4em;
+  text-align: center;
+}
+
+#tab-auto button {
+  min-height: 64px;
+}
+
+#tab-auto .row {
+  margin-top: 8px;
+}
+
+.help {
+  color: #9a9a9a;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ---- the tabs */
+
+#tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #1b1b1b;
+}
+
+#tabs button {
+  min-height: 52px;
+  border-radius: 0;
+  background: #333;
+  font-size: 0.95rem;
+}
+
+#tabs button.on {
+  background: #3b6fd1;
+}
+
+/* A phone held sideways: the strip beside everything else. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #info {
+    padding-top: 2px;
+  }
+
+  #forward,
+  #prev {
+    min-height: 56px;
+  }
+
+  #tabs button {
+    min-height: 40px;
+  }
+}
