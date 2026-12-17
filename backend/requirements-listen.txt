@@ -1,0 +1,2 @@
+# Optional: offline listening with Whisper (see install-listening.bat)
+faster-whisper==1.2.1
