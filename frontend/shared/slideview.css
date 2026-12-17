@@ -1,0 +1,176 @@
+.slideview {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  line-height: 1.32;
+}
+
+.sv-background,
+.sv-dim,
+.sv-extra,
+.sv-black {
+  position: absolute;
+  inset: 0;
+}
+
+.sv-background video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sv-dim {
+  background: #000;
+}
+
+/* The safe area: projectors often cut off the edges. */
+.sv-area {
+  position: absolute;
+  inset: 6% 5%;
+  display: flex;
+}
+
+.sv-text {
+  paint-order: stroke fill;
+}
+
+.sv-footer {
+  position: absolute;
+  right: 3%;
+  bottom: 2%;
+  left: 3%;
+  font-size: calc(var(--unit, 1px) * 28);
+  text-align: right;
+  text-shadow: 0 0 0.2em #000;
+  opacity: 0.85;
+}
+
+.sv-extra {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--unit, 1px) * 20);
+  text-align: center;
+  font-weight: 700;
+}
+
+.slideview[data-screen="logo"] .sv-extra,
+.slideview[data-screen="countdown"] .sv-extra {
+  display: flex;
+}
+
+.sv-logo {
+  max-width: 70%;
+  max-height: 70%;
+}
+
+.sv-church {
+  max-width: 85%;
+  font-size: calc(var(--unit, 1px) * 120);
+}
+
+.sv-label {
+  font-size: calc(var(--unit, 1px) * 70);
+}
+
+.sv-clock {
+  font-size: calc(var(--unit, 1px) * 280);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.sv-media {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: #000;
+}
+
+.sv-media > img,
+.sv-media > video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.slideview[data-screen="media"] .sv-media {
+  display: block;
+}
+
+.sv-black {
+  display: none;
+  background: #000;
+}
+
+.slideview[data-screen="black"] .sv-black {
+  display: block;
+}
+
+/* ---- OBS overlay: words in the lower third */
+
+.slideview.overlay .sv-area {
+  inset: auto 5% 5% 5%;
+  height: 28%;
+}
+
+.slideview.overlay .sv-text {
+  padding: 0.25em 0.7em;
+  border-radius: 0.2em;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.slideview.overlay .sv-text:empty {
+  display: none;
+}
+
+/* Black, Logo and Countdown on the projector must not cover the livestream. */
+.slideview.overlay .sv-black,
+.slideview.overlay .sv-extra,
+.slideview.overlay .sv-dim {
+  display: none;
+}
+
+.slideview.overlay[data-screen]:not([data-screen="words"]) .sv-text {
+  visibility: hidden;
+}
+
+html.transparent,
+html.transparent body,
+html.transparent .slideview {
+  background: transparent !important;
+}
+
+html.transparent .sv-background {
+  display: none;
+}
+
+/* Shapes of a message slide, between the background and the words. */
+.sv-texts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sv-textbox {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre-wrap;
+  line-height: 1.25;
+  text-shadow: 0 0.04em 0.14em rgb(0 0 0 / 0.6);
+}
+
+.sv-shapes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The word being sung while Auto follows the song (a setting). */
+.sv-text .w.sung {
+  color: var(--highlight, #ffd400);
+}
