@@ -1,0 +1,19 @@
+[project]
+name = "nnwom"
+version = "1.17.0"
+description = "Lyrics and media projection for churches"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["backend/tests"]
+# The brief fixes httpx for TestClient; newer Starlette would prefer httpx2.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["backend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
