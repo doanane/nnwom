@@ -1,0 +1,89 @@
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2vw;
+  padding: 1vh 2vw;
+  border-bottom: 2px solid #333;
+}
+
+#where {
+  display: flex;
+  gap: 1.5vw;
+  min-width: 0;
+  font-size: 4vh;
+  white-space: nowrap;
+}
+
+#section {
+  color: #ffc94d;
+  font-weight: 700;
+}
+
+#title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #aaa;
+}
+
+#notice {
+  padding: 0 1vw;
+  border-radius: 6px;
+  background: #b3261e;
+  font-size: 3.5vh;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#clock {
+  font-size: 7vh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+main,
+#next-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+main {
+  flex: 1;
+  margin: 2vh 3vw;
+}
+
+#now,
+#next {
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+footer {
+  height: 28vh;
+  display: flex;
+  flex-direction: column;
+  padding: 1vh 3vw 2vh;
+  border-top: 2px solid #333;
+  color: #ffe08a;
+}
+
+#next-label {
+  font-size: 2.8vh;
+  color: #888;
+  text-transform: uppercase;
+}
+
+#next-area {
+  flex: 1;
+}
