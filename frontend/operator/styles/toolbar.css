@@ -1,0 +1,101 @@
+/* ------------------------------------------------------- menu bar, toolbar */
+
+#menubar {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  height: 25px;
+  padding: 0 4px;
+  background: var(--menubar);
+  user-select: none;
+}
+
+#menubar button {
+  min-height: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+#menubar button:hover,
+#menubar button.open {
+  background: var(--select);
+  color: #fff;
+}
+
+/* Nothing to say while connected; trouble is spelled out. */
+#connection {
+  align-self: center;
+  width: 0;
+  overflow: hidden;
+  font-size: 0;
+}
+
+#connection.offline {
+  width: auto;
+  padding: 0 9px;
+  background: var(--live);
+  color: #fff;
+  font-size: 12px;
+}
+
+#toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  height: 57px;
+  padding: 0 6px;
+  border-bottom: 2px solid var(--seam);
+  background: var(--toolbar);
+}
+
+#toolbar button,
+#toolbar a.button {
+  flex-direction: column;
+  gap: 1px;
+  width: 60px;
+  height: 51px;
+  padding: 2px 0 0;
+  border-color: transparent;
+  background: none;
+  color: #fff;
+  font-size: 12px;
+}
+
+#toolbar button:hover:not(:disabled),
+#toolbar a.button:hover {
+  border-color: #808080;
+  background: #6d6d6d;
+}
+
+#toolbar button.on,
+#toolbar button.on:hover:not(:disabled) {
+  border-color: #1c3260;
+  background: var(--select);
+}
+
+#toolbar #open-listen.on {
+  border-color: #6c1b1b;
+  background: var(--live);
+}
+
+.tool-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 8px 6px;
+  background: #7a7a7a;
+  box-shadow: -1px 0 0 #444;
+}
+
+#restart-needed {
+  padding: 6px 12px;
+  background: var(--live);
+  color: #fff;
+}
