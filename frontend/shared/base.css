@@ -1,0 +1,41 @@
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/static/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/static/fonts/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: "Noto Sans", sans-serif;
+  background: #101216;
+  color: #eceef2;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
