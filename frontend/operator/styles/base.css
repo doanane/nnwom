@@ -1,0 +1,60 @@
+/* Operator screen, laid out like desktop worship software: menu bar, toolbar,
+   Schedule | Preview | Live, and the library underneath. Flat greys, one blue. */
+
+:root {
+  color-scheme: dark;
+  --seam: #1b1b1b; /* the dark lines between panels */
+  --panel: #2b2b2b;
+  --box: #323232;
+  --strip: #222222;
+  --header: #383838;
+  --menubar: #454545;
+  --toolbar: #5c5c5c;
+  --raised: #4a4a4a;
+  --hover: #404040;
+  --chosen: #525252;
+  --edge: #4d4d4d;
+  --text: #e6e6e6;
+  --muted: #a3a3a3;
+  --select: #3b6fce;
+  --select-dark: #2c4b82;
+  --live: #c62f2f;
+  --ok: #6cc070;
+  --warn: #e2b24d;
+  --resources: 34vh;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--seam);
+  color: var(--text);
+  font-family: "Segoe UI", "Noto Sans", sans-serif;
+  font-size: 13px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #6e6e6e #303030;
+}
+
+.icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-more {
+  stroke-width: 3;
+}
+
+.icon-play,
+.icon-stop {
+  fill: currentColor;
+}
