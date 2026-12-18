@@ -42,11 +42,21 @@
 
   body {
     overflow: hidden;
+    line-height: normal;
     background: var(--color-back);
     color: var(--color-text);
     font-family: var(--font-sans);
     touch-action: manipulation;
     user-select: none;
+  }
+
+  body.idle-mouse {
+    cursor: none;
+  }
+
+  html.transparent,
+  html.transparent body {
+    background: transparent !important;
   }
 
   button,
