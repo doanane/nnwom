@@ -1,5 +1,6 @@
 import { Icon, ToolIcon } from "./icons";
 import { useDialogs } from "./dialogState";
+import { useScheduleFiles } from "./ScheduleFiles";
 import { useOp } from "./store";
 
 type Tool = { id: string; tool: string; label: string; title: string; soon?: boolean; onClick?: () => void };
@@ -20,6 +21,7 @@ const SOON = "This part of the new screen is not ready yet.";
 export function Toolbar({ projectorOpen, onProjector, onNew, onImport }: { projectorOpen: boolean; onProjector: () => void; onNew: () => void; onImport: () => void }) {
   const op = useOp();
   const dialogs = useDialogs();
+  const files = useScheduleFiles();
   const live = op.live;
   const canGoLive = Boolean(op.media || op.song?.slides.length);
   const button = (tool: Tool) => (
@@ -45,7 +47,7 @@ export function Toolbar({ projectorOpen, onProjector, onNew, onImport }: { proje
   );
   return (
     <header id="toolbar">
-      {LEFT.map((tool) => button(tool.id === "new-song" ? { ...tool, soon: false, onClick: onNew } : tool.id === "import-songs" ? { ...tool, soon: false, onClick: onImport } : tool.id === "open-countdown" ? { ...tool, soon: false, onClick: () => dialogs.open("countdown") } : tool))}
+      {LEFT.map((tool) => button(tool.id === "new-song" ? { ...tool, soon: false, onClick: onNew } : tool.id === "import-songs" ? { ...tool, soon: false, onClick: onImport } : tool.id === "save-schedule-button" ? { ...tool, soon: false, onClick: () => void files.saveSchedule() } : tool.id === "open-countdown" ? { ...tool, soon: false, onClick: () => dialogs.open("countdown") } : tool))}
       <span className="divider" />
       <a id="open-stage" className="button" href="/stage" target="nnwom-stage" data-tool="stage" title="Stage screen for singers">
         <ToolIcon name="stage" />
