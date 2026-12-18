@@ -13,7 +13,11 @@ export default defineConfig({
   build: {
     outDir: resolve(__dirname, "../frontend/app"),
     emptyOutDir: true,
-    rollupOptions: { input: { remote: resolve(__dirname, "remote.html") } },
+    rollupOptions: { input: {
+        remote: resolve(__dirname, "remote.html"),
+        stage: resolve(__dirname, "stage.html"),
+        display: resolve(__dirname, "display.html"),
+      } },
   },
   server: {
     proxy: {
