@@ -32,7 +32,7 @@ export default function QuickStart() {
         <Section id="connect" title="Connect the projector">
           <ol>
             <li>Plug in the projector (HDMI).</li>
-            <li>Press <kbd>Windows</kbd> + <kbd>P</kbd> and choose <strong>Extend</strong>, not Duplicate.</li>
+            <li>On Windows press <kbd>Windows</kbd> + <kbd>P</kbd> and choose <strong>Extend</strong>, not Duplicate. On a Mac or Linux, turn mirroring off in the display settings.</li>
             <li>In Nnwom, click <strong>Live</strong>, the colour bars at the top right. If asked to manage windows on all your displays, choose <strong>Allow</strong>.</li>
             <li>If the new window is not on the projector, drag it there, then double-click it or press <kbd>F11</kbd> for full screen.</li>
           </ol>

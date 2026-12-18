@@ -8,7 +8,7 @@ import { REPO } from "../data/site";
 
 const faqs: [string, ReactNode][] = [
   ["Nnwom does not open", "Wait ten seconds and open it again. If it still fails, restart the computer."],
-  ["The projector shows the operator screen", <>Press <kbd>Windows</kbd> + <kbd>P</kbd> and choose <strong>Extend</strong>.</>],
+  ["The projector shows the operator screen", <>Windows: press <kbd>Windows</kbd> + <kbd>P</kbd> and choose <strong>Extend</strong>. Mac and Linux: open the display settings and turn mirroring off.</>],
   ["Reconnecting stays on screen", "Close all Nnwom windows and open Nnwom again."],
   ["There was a power cut or a crash", <>Open Nnwom and press <strong>Live</strong>. The same screen comes back.</>],
   ["The phone cannot open the remote", "Check it is on the same Wi-Fi. Try the other addresses, allow Nnwom on private networks in the firewall, or use a phone hotspot."],

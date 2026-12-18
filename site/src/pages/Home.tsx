@@ -32,10 +32,10 @@ function Hero() {
           <h1 className="max-w-[11ch] text-display">Lyrics on the screen, in time.</h1>
           <p className="mt-6 max-w-[52ch] text-lead text-ink-2">Find any gospel song and let the slides follow the singing.</p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Button to="/download"><Download />Download for Windows</Button>
+            <Button to="/download"><Download />Download</Button>
             <Button to="/quick-start" variant="ghost">Quick start</Button>
           </div>
-          <small className="mt-6 block text-sm text-muted">Version {VERSION}. Free. Windows 10 and 11.</small>
+          <small className="mt-6 block text-sm text-muted">Version {VERSION}. Free. Windows, Mac and Linux.</small>
         </div>
         <Scene />
       </div>
@@ -93,7 +93,7 @@ function GetBand() {
           <h2 className="max-w-[30ch] text-section">Install it in five minutes.</h2>
           <p className="mt-4 max-w-[65ch] text-ink-2">One installer. Python and the free offline listening are inside. No administrator password.</p>
           <div className="mt-10 flex flex-wrap gap-3">
-            <Button to="/download"><Download />Download for Windows</Button>
+            <Button to="/download"><Download />Download</Button>
             <GoTo to="/download" section="releases" className="inline-flex min-h-[50px] items-center rounded-full px-6 font-medium text-ink no-underline shadow-[inset_0_0_0_1px_var(--color-rule)] transition-colors duration-200 hover:bg-paper-2">What is new</GoTo>
           </div>
         </Reveal>

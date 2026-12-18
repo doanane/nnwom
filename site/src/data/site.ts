@@ -3,6 +3,25 @@ export const VERSION = "1.17.0";
 export const SHA256 = "68f982bd7c41aa91fdb053bbdc6bc201e00b0048034cb470643f3575ef200407";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
+export type Platform = {
+  id: "windows" | "macos-arm" | "macos-intel" | "linux";
+  system: "Windows" | "macOS" | "Linux";
+  label: string;
+  needs: string;
+  file: string;
+  /** Set to true once the file is attached to the release for VERSION. */
+  ready: boolean;
+};
+
+export const platforms: Platform[] = [
+  { id: "windows", system: "Windows", label: "Windows 10 and 11", needs: "Windows 10 or 11, 64-bit", file: `Nnwom-Setup-${VERSION}.exe`, ready: true },
+  { id: "macos-arm", system: "macOS", label: "Mac with Apple silicon", needs: "macOS 11 or newer, M1 and later", file: `Nnwom-${VERSION}-macos-arm64.dmg`, ready: false },
+  { id: "macos-intel", system: "macOS", label: "Mac with an Intel chip", needs: "macOS 11 or newer", file: `Nnwom-${VERSION}-macos-x64.dmg`, ready: false },
+  { id: "linux", system: "Linux", label: "Linux", needs: "64-bit Linux with Chrome, Chromium, Edge or Brave", file: `Nnwom-${VERSION}-linux-x64.tar.gz`, ready: false },
+];
+
+export const fileUrl = (file: string) => `${REPO}/releases/download/v${VERSION}/${file}`;
+
 export type ReleaseGroup = { title: string; items: string[] };
 export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
