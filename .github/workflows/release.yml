@@ -1,0 +1,65 @@
+name: Release
+
+# Push a tag such as v1.18.0 and this builds Nnwom for Windows, macOS and
+# Linux and attaches the files to a GitHub release with that name.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest }
+          - { name: macOS Apple silicon, os: macos-14 }
+          - { name: macOS Intel, os: macos-13 }
+          - { name: Linux, os: ubuntu-22.04 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-build.txt
+      - name: Install the build tools
+        run: python -m pip install -r backend/requirements-build.txt
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        run: choco install innosetup --no-progress -y
+      - name: Fetch the speech model
+        run: python -m app.listening.whisper download
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+      - name: Build
+        run: python packaging/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nnwom-${{ matrix.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.tar.gz
+            release/*.sha256
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: files/*
+          fail_on_unmatched_files: true
