@@ -29,12 +29,12 @@ def operator_page():
 
 @router.get("/display")
 def display_page():
-    return page("display")
+    return FileResponse(paths.FRONTEND / "app" / "display.html")
 
 
 @router.get("/stage")
 def stage_page():
-    return page("stage")
+    return FileResponse(paths.FRONTEND / "app" / "stage.html")
 
 
 @router.get("/remote")
