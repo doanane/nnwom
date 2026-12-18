@@ -69,3 +69,20 @@ export function useShortcuts(op: Operator, extra: { search: () => void; finder: 
     };
   }, [op, extra]);
 }
+
+/** Alt+E types ɛ and Alt+O types ɔ in any text box. Shift gives capitals. */
+export function useLetterKeys() {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      const letter = ({ KeyE: "ɛƐ", KeyO: "ɔƆ" } as Record<string, string>)[event.code];
+      const field = event.target as HTMLInputElement | HTMLTextAreaElement;
+      if (!letter || !isTextField(field) || field.selectionStart == null) return;
+      event.preventDefault();
+      field.setRangeText(letter[event.shiftKey ? 1 : 0], field.selectionStart, field.selectionEnd ?? field.selectionStart, "end");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+}
