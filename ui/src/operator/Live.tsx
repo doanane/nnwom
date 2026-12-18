@@ -5,6 +5,8 @@ import { SlideView } from "../slide/SlideView";
 import { Icon } from "./icons";
 import { EmptyState, SlideRows } from "./SlideRows";
 import { useFollow } from "./audio";
+import { useDropZone } from "./dnd";
+import { useDropActions } from "./dropActions";
 import { FollowControls, TimingPop, useTimingPop } from "./FollowControls";
 import { useOp } from "./store";
 import type { Song } from "./types";
@@ -65,6 +67,13 @@ function Transport() {
 /** The Live panel: what the congregation sees now. */
 export function Live() {
   const follow = useFollow();
+  const drops = useDropActions();
+  const zone = useDropZone({
+    item: ["Show now", drops.showItem],
+    song: ["Show now", drops.showSong],
+    media: ["Show now", drops.showMediaId],
+    online: ["Show now", drops.showOnline],
+  });
   const timing = useTimingPop();
   const op = useOp();
   const { live, settings } = op;
@@ -132,7 +141,7 @@ export function Live() {
       : null;
 
   return (
-    <section id="live-panel" className={`panel${folded ? " folded" : ""}`} aria-label="Live">
+    <section id="live-panel" className={`panel ${zone.className}${folded ? " folded" : ""}`} aria-label="Live" data-drop={zone["data-drop"]} onDragOver={zone.onDragOver} onDragLeave={zone.onDragLeave} onDrop={zone.onDrop}>
       <header>
         <span className="panel-name">Live</span>
         <strong id="live-title">{media?.name ?? live?.title ?? ""}</strong>
