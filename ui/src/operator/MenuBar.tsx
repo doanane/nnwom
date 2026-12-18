@@ -1,3 +1,4 @@
+import { useDialogs } from "./dialogState";
 import { useMenu, type MenuItem } from "./Menu";
 import { useOp } from "./store";
 import { useLayout } from "./Workspace";
@@ -9,6 +10,7 @@ const SOON = (label: string): MenuItem => ({ label, disabled: true, action: () =
 export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: string) => void; onProjector: () => void; onEdit: (songId: string) => void; online: boolean }) {
   const op = useOp();
   const layout = useLayout();
+  const dialogs = useDialogs();
   const { openMenu, closeMenu, openBy } = useMenu();
   const open = openBy?.getAttribute("data-title") ?? null;
 
@@ -22,7 +24,7 @@ export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: s
           { label: "New schedule", action: () => document.getElementById("setlist-new")?.click() },
           SOON("Save schedule"), SOON("Open schedule…"),
           { label: "Delete schedule", disabled: !op.setlist, action: () => document.getElementById("setlist-delete")?.click() },
-          LINE, SOON("Settings"),
+          LINE, { label: "Service log…", action: () => dialogs.open("log") }, { label: "Settings…", action: () => dialogs.open("settings") },
         ];
       case "edit":
         return [
@@ -39,7 +41,7 @@ export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: s
           { label: "Logo", hint: "G", checked: Boolean(live?.logo), action: () => void op.liveCommand("logo") },
           { label: "Black", hint: "B", checked: Boolean(live?.black), action: () => void op.liveCommand("black") },
           { label: "Clear", hint: "X", checked: Boolean(live?.clear), action: () => void op.liveCommand("clear") },
-          LINE, SOON("Automatic slides"), SOON("Live typing"), SOON("Countdown…"),
+          LINE, SOON("Automatic slides"), SOON("Live typing"), { label: "Countdown…", action: () => dialogs.open("countdown") },
           LINE, { label: "Open the live screen", action: onProjector },
         ];
       case "view":
@@ -53,7 +55,7 @@ export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: s
           { label: "Reset layout", action: layout.reset },
           LINE,
           { label: "Stage screen", action: () => document.getElementById("open-stage")?.click() },
-          SOON("Phone remote"),
+          { label: "Phone remote", action: () => dialogs.open("remote") },
         ];
     }
   };
@@ -82,7 +84,7 @@ export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: s
           {label}
         </button>
       ))}
-      <button type="button" disabled title="The new screen has no help page yet.">Help</button>
+      <button type="button" onClick={() => dialogs.open("help")}>Help</button>
       <span className="spacer" />
       <span id="connection" className={online ? "" : "offline"} role="status" title={online ? "Connected" : "Not connected"}>
         {online ? "Connected" : "Reconnecting…"}
