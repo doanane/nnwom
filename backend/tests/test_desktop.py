@@ -172,3 +172,23 @@ def test_a_main_window_that_says_it_is_closing_counts_as_gone_until_one_connects
         assert services.operator_leaving.is_set()
         with client.websocket_connect("/ws?role=operator"):  # a reload comes back
             assert not services.operator_leaving.is_set()
+
+
+def test_each_system_keeps_the_church_files_in_its_own_place(tmp_path):
+    from app.paths import user_home
+
+    assert user_home("win32", {"LOCALAPPDATA": str(tmp_path)}) == tmp_path / "Nnwom"
+    assert user_home("darwin", {}).parts[-3:] == ("Library", "Application Support", "Nnwom")
+    assert user_home("linux", {"XDG_DATA_HOME": str(tmp_path)}) == tmp_path / "Nnwom"
+    assert user_home("linux", {}).parts[-3:] == (".local", "share", "Nnwom")
+
+
+def test_a_chromium_browser_is_found_on_linux(monkeypatch, tmp_path):
+    from app.desktop import window
+
+    monkeypatch.setattr(
+        window.shutil, "which", lambda name: "/usr/bin/chromium" if name == "chromium" else None
+    )
+    assert window.find_browser("linux") == Path("/usr/bin/chromium")
+    monkeypatch.setattr(window.shutil, "which", lambda name: None)
+    assert window.find_browser("linux") is None
