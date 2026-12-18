@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { AssistantTab } from "./AssistantTab";
+import { useAudio } from "./audio";
 import { MediaTab } from "./MediaTab";
 import { MessagesTab } from "./MessagesTab";
+import { OnlineTab } from "./OnlineTab";
 import { SongsTab } from "./SongsTab";
 import { ThemesTab } from "./ThemesTab";
 import type { ThemeRow } from "./types";
@@ -19,6 +21,7 @@ export type TabName = (typeof TABS)[number][0];
 
 /** The bottom area: Songs, Online, Media, Themes, Presentations and the AI Assistant. */
 export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessage }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null) => void; onEditMessage: (id: string) => void }) {
+  const audio = useAudio();
   const [height, setHeight] = useState(() => Number(localStorage.getItem("nnwom-resources")) || 0);
 
   useEffect(() => {
@@ -55,22 +58,16 @@ export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessag
           <SongsTab
             onEdit={onEdit}
             onNew={onNew}
-            onSearchOnline={() => onTab("online")}
-            onSyncSong={() => alert("Syncing with a recording is not in the new screen yet.")}
-            onAddRecording={() => alert("Adding a recording is not in the new screen yet.")}
+            onSearchOnline={(text) => audio.openFinder(text)}
+            onSyncSong={(id) => audio.openSync(id)}
+            onAddRecording={(id) => audio.addRecording(id)}
           />
         )}
         {tab === "media" && <MediaTab />}
         {tab === "themes" && <ThemesTab onEdit={onEditTheme} />}
         {tab === "assistant" && <AssistantTab />}
         {tab === "messages" && <MessagesTab onEdit={onEditMessage} />}
-        {tab === "online" && (
-          <div className="tab">
-            <div className="empty">
-              <span>The {TABS.find(([id]) => id === tab)![1]} tab is not in the new screen yet.</span>
-            </div>
-          </div>
-        )}
+        {tab === "online" && <OnlineTab />}
       </section>
     </>
   );
