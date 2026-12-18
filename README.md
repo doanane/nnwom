@@ -5,9 +5,9 @@
 ### Lyrics and media on the projector, built for churches everywhere.
 
 Find any gospel song. Put it on the screen. Let the slides follow the singing.
-All from one Windows laptop, and most of it **without internet**.
+All from one laptop, and most of it **without internet**.
 
-**Windows 10 / 11 · Free · One installer · Saved songs work offline**
+**Windows, Mac and Linux · Free · One installer · Saved songs work offline**
 
 [Install](#install-in-five-minutes) · [Features](#what-nnwom-does) · [Full user guide](docs/USER_GUIDE.md)
 
@@ -184,8 +184,11 @@ We would rather you know before your next service:
 - **Automatic slides are only as good as their timing.** Where no recording timing
   exists, Nnwom estimates it from the words; adjust it once and it is remembered for
   that song.
-- **Windows only** for now (Windows 10 and 11).
-- **Not signed.** Windows shows a warning on first install (see step 2 above).
+- **Windows, macOS and Linux.** Pushing a tag such as `v1.18.0` builds all of them
+  (`.github/workflows/release.yml`). The Mac and Linux builds are new and have had
+  less testing than Windows.
+- **Not signed.** Windows shows a warning on first install (see step 2 above), and
+  on a Mac you right-click the app and choose Open the first time.
 
 ---
 
