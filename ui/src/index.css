@@ -37,15 +37,19 @@
   body,
   #root {
     height: 100%;
-    margin: 0;
   }
 
   body {
+    margin: 0;
+    font-family: var(--font-sans);
+  }
+
+  /* The phone remote, the stage screen and the projector: one screen, no scrolling. */
+  body.kiosk {
     overflow: hidden;
     line-height: normal;
     background: var(--color-back);
     color: var(--color-text);
-    font-family: var(--font-sans);
     touch-action: manipulation;
     user-select: none;
   }
