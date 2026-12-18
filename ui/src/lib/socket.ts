@@ -7,7 +7,7 @@ const PING_EVERY = 5000;
 const PONG_WITHIN = 8000;
 
 /** Returns whether the laptop is connected; `onMessage` gets every update. */
-export function useLiveSocket(onMessage: (message: ServerMessage) => void): boolean {
+export function useLiveSocket(onMessage: (message: ServerMessage) => void, role = ""): boolean {
   const [online, setOnline] = useState(true);
   const handler = useRef(onMessage);
   handler.current = onMessage;
@@ -27,7 +27,7 @@ export function useLiveSocket(onMessage: (message: ServerMessage) => void): bool
       window.clearTimeout(retry);
       waitingSince = null;
       const scheme = location.protocol === "https:" ? "wss" : "ws";
-      socket = new WebSocket(`${scheme}://${location.host}/ws`);
+      socket = new WebSocket(`${scheme}://${location.host}/ws${role ? `?role=${role}` : ""}`);
       socket.onopen = () => {
         delay = 500;
         send({ type: "get_state" });
@@ -81,7 +81,7 @@ export function useLiveSocket(onMessage: (message: ServerMessage) => void): bool
       socket.onclose = null;
       socket.close();
     };
-  }, []);
+  }, [role]);
 
   return online;
 }
