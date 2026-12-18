@@ -86,11 +86,25 @@ def ico(images: dict[int, bytes]) -> bytes:
     return struct.pack("<HHH", 0, 1, len(images)) + entries + data
 
 
+def icns(images: dict[int, bytes]) -> bytes:
+    """A macOS icon file holding one PNG for each size."""
+    kinds = {128: b"ic07", 256: b"ic08", 512: b"ic09"}
+    body = b"".join(
+        kinds[size] + struct.pack(">I", 8 + len(image)) + image
+        for size, image in images.items()
+        if size in kinds
+    )
+    return b"icns" + struct.pack(">I", 8 + len(body)) + body
+
+
 def main() -> None:
     images = {size: png(size) for size in SIZES}
     (ROOT / "packaging" / "nnwom.ico").write_bytes(ico(images))
     (ROOT / "frontend" / "shared" / "icon.png").write_bytes(images[128])
-    print("Made packaging/nnwom.ico and frontend/shared/icon.png")
+    big = {size: images[size] if size in images else png(size) for size in (128, 256, 512)}
+    (ROOT / "packaging" / "nnwom.icns").write_bytes(icns(big))
+    (ROOT / "packaging" / "nnwom-512.png").write_bytes(big[512])  # for Linux
+    print("Made nnwom.ico, nnwom.icns, nnwom-512.png and frontend/shared/icon.png")
 
 
 if __name__ == "__main__":
