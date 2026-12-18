@@ -1,0 +1,92 @@
+import { useMenu, type MenuItem } from "./Menu";
+import { useOp } from "./store";
+import { useLayout } from "./Workspace";
+
+type Title = "file" | "edit" | "live" | "view";
+const LINE: MenuItem = { separator: true };
+const SOON = (label: string): MenuItem => ({ label, disabled: true, action: () => {} });
+
+export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: string) => void; onProjector: () => void; onEdit: (songId: string) => void; online: boolean }) {
+  const op = useOp();
+  const layout = useLayout();
+  const { openMenu, closeMenu, openBy } = useMenu();
+  const open = openBy?.getAttribute("data-title") ?? null;
+
+  const items = (title: Title): MenuItem[] => {
+    const live = op.live;
+    const song = op.song;
+    switch (title) {
+      case "file":
+        return [
+          SOON("New song"), SOON("Import files…"), LINE,
+          { label: "New schedule", action: () => document.getElementById("setlist-new")?.click() },
+          SOON("Save schedule"), SOON("Open schedule…"),
+          { label: "Delete schedule", disabled: !op.setlist, action: () => document.getElementById("setlist-delete")?.click() },
+          LINE, SOON("Settings"),
+        ];
+      case "edit":
+        return [
+          { label: "Edit the words", disabled: !song, action: () => song && onEdit(song.id) },
+          { label: "Add to schedule", disabled: !song, action: () => song && void op.schedule([{ song_id: song.id }]) },
+          LINE, SOON("Search songs"),
+        ];
+      case "live":
+        return [
+          { label: "Go Live", hint: "Enter", disabled: !op.media && !song?.slides.length, action: () => op.goLive() },
+          { label: "Previous slide", hint: "PageUp", disabled: Boolean(live?.media), action: () => void op.liveCommand("prev") },
+          { label: "Next slide", hint: "Space", disabled: Boolean(live?.media), action: () => void op.liveCommand("next") },
+          LINE,
+          { label: "Logo", hint: "G", checked: Boolean(live?.logo), action: () => void op.liveCommand("logo") },
+          { label: "Black", hint: "B", checked: Boolean(live?.black), action: () => void op.liveCommand("black") },
+          { label: "Clear", hint: "X", checked: Boolean(live?.clear), action: () => void op.liveCommand("clear") },
+          LINE, SOON("Automatic slides"), SOON("Live typing"), SOON("Countdown…"),
+          LINE, { label: "Open the live screen", action: onProjector },
+        ];
+      case "view":
+        return [
+          { label: "Songs", action: () => onTab("songs") },
+          { label: "Online", action: () => onTab("online") },
+          { label: "Media", action: () => onTab("media") },
+          { label: "Themes", action: () => onTab("themes") },
+          LINE,
+          { label: "Preview panel", checked: layout.previewShown, action: () => layout.setPreviewShown(!layout.previewShown) },
+          { label: "Reset layout", action: layout.reset },
+          LINE,
+          { label: "Stage screen", action: () => document.getElementById("open-stage")?.click() },
+          SOON("Phone remote"),
+        ];
+    }
+  };
+
+  const show = (title: Title, element: HTMLElement) => {
+    const box = element.getBoundingClientRect();
+    openMenu(box.left, box.bottom, items(title), element);
+  };
+
+  const titles: [Title, string][] = [["file", "File"], ["edit", "Edit"], ["live", "Live"], ["view", "View"]];
+  return (
+    <nav id="menubar" aria-label="Menu">
+      {titles.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          data-menu=""
+          data-title={id}
+          className={open === id ? "open" : ""}
+          onClick={(event) => (open === id ? closeMenu() : show(id, event.currentTarget))}
+          onPointerEnter={(event) => {
+            // With one menu open, pointing at the next title opens that one.
+            if (open && open !== id) show(id, event.currentTarget);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+      <button type="button" disabled title="The new screen has no help page yet.">Help</button>
+      <span className="spacer" />
+      <span id="connection" className={online ? "" : "offline"} role="status" title={online ? "Connected" : "Not connected"}>
+        {online ? "Connected" : "Reconnecting…"}
+      </span>
+    </nav>
+  );
+}
