@@ -10,10 +10,19 @@ from pathlib import Path
 
 INSTALLED = bool(getattr(sys, "frozen", False))
 
+
+def user_home(platform: str = sys.platform, environ=os.environ) -> Path:
+    """The folder where this laptop keeps one user's app files."""
+    home = Path.home()
+    if platform == "win32":
+        return Path(environ.get("LOCALAPPDATA") or home / "AppData" / "Local") / "Nnwom"
+    if platform == "darwin":
+        return home / "Library" / "Application Support" / "Nnwom"
+    return Path(environ.get("XDG_DATA_HOME") or home / ".local" / "share") / "Nnwom"
+
 if INSTALLED:
     _PROGRAM = Path(sys._MEIPASS)  # set by PyInstaller
-    _LOCAL = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    HOME = _LOCAL / "Nnwom"  # logs, the window's settings and the data folder
+    HOME = user_home()  # logs, the window's settings and the data folder
     FRONTEND = _PROGRAM / "frontend"
     SEED = _PROGRAM / "seed"
     BACKGROUNDS = _PROGRAM / "backgrounds"
