@@ -1,0 +1,106 @@
+/* ---------------------------------------- smaller windows, scaled displays */
+
+@media (max-width: 1150px) {
+  #toolbar button,
+  #toolbar a.button {
+    width: 48px;
+    font-size: 11px;
+  }
+
+  .divider {
+    margin: 8px 3px;
+  }
+
+  .tree {
+    flex-basis: 160px;
+  }
+
+  #tabs button {
+    min-width: 70px;
+  }
+}
+
+@media (max-width: 900px) {
+  body.op {
+    font-size: 12px;
+  }
+
+  #toolbar {
+    padding: 0 3px;
+  }
+
+  #toolbar button,
+  #toolbar a.button {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+
+  #toolbar .label {
+    display: none;
+  }
+
+  #workspace {
+    grid-template-columns: var(--cols, minmax(0, 0.66fr) minmax(0, 1fr) minmax(0, 1fr));
+  }
+
+  button.slide-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+
+  .slide-row .number .icon {
+    display: none;
+  }
+
+  .tree {
+    flex-basis: 118px;
+  }
+
+  .tree button {
+    padding-left: 10px;
+  }
+
+  .theme-layout {
+    grid-template-columns: 1fr;
+  }
+
+  #finder-search .label {
+    display: none;
+  }
+}
+
+/* Short screens: give the slide lists room by putting the output screen and
+   its buttons side by side. */
+@media (max-height: 800px) {
+  :root {
+    --resources: 31vh;
+  }
+
+  .monitor-row {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 5px;
+  }
+
+  .monitor {
+    width: min(46%, 22vh);
+  }
+
+  #preview-tools,
+  #live-tools {
+    flex: 1;
+    max-height: 17vh;
+  }
+
+  #preview-tools {
+    justify-content: flex-start;
+    gap: 3px 8px;
+  }
+}
+
+@media (max-height: 800px) and (max-width: 1100px) {
+  .output-head {
+    display: none;
+  }
+}
