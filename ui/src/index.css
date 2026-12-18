@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/static/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/static/fonts/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+/* A phone held sideways. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 520px));
+
+/* The same flat greys as the laptop screens. */
+@theme {
+  --font-sans: "Noto Sans", sans-serif;
+  --color-back: #2b2b2b;
+  --color-well: #1f1f1f;
+  --color-edge: #1b1b1b;
+  --color-key: #4a4a4a;
+  --color-bar: #333333;
+  --color-text: #e6e6e6;
+  --color-dim: #9a9a9a;
+  --color-gold: #e0b24a;
+  --color-blue: #3b6fd1;
+  --color-blue-deep: #26324a;
+  --color-red: #a33a32;
+  --color-warn: #ff9a90;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    overflow: hidden;
+    background: var(--color-back);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+@layer components {
+  .key {
+    @apply min-h-12 rounded-md bg-key text-[1.1rem] font-bold active:brightness-125 disabled:opacity-50;
+  }
+}
