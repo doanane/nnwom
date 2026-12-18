@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.17.1";
-export const SHA256 = "6dff63a10dd2abf5296675c8caa856b1d10454b3f312cfbf62642f2f84229dc5";
+export const VERSION = "1.18.0";
+export const SHA256 = "4594dab8fcd7122af9223eb938f6a3f2d2bea26be5d56256d9dc4d4a11c4896e";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
@@ -27,6 +27,19 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.18.0",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "The operator screen is rebuilt. It looks and works the same, and is easier for us to keep improving.",
+          "If something misbehaves, the earlier screen is still there at **/operator-classic**.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.17.1",
     when: "December 2026",
