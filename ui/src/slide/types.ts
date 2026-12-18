@@ -73,6 +73,7 @@ export type MediaState = {
 
 export type Settings = {
   type?: "settings";
+  auto_save_online?: boolean;
   highlight_words?: boolean;
   highlight_color?: string;
   logo_url?: string;
