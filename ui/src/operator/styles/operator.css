@@ -1,0 +1,25 @@
+/* The operator screen's look. These sheets came over from the first version of
+   the screen, so the new React screen looks exactly like it. */
+@import "./base.css";
+@import "./controls.css";
+@import "./toolbar.css";
+@import "./panels.css";
+@import "./library.css";
+@import "./dialogs.css";
+@import "./responsive.css";
+
+html.op-page,
+html.op-page body,
+html.op-page #root {
+  height: 100%;
+}
+
+html.op-page #root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
