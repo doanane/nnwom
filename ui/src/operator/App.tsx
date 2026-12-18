@@ -5,6 +5,7 @@ import { DialogProvider } from "./dialogState";
 import { useImporting } from "./importing";
 import { MessageEditor } from "./MessageEditor";
 import { ScheduleFilesProvider, useScheduleFiles } from "./ScheduleFiles";
+import { Tour } from "./Tour";
 import { SettingsDialog } from "./SettingsDialog";
 import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
@@ -83,6 +84,7 @@ function Screen() {
       <RemoteDialog />
       <LogDialog />
       <HelpDialog />
+      <Tour />
       <SongEditor open={editing !== null} songId={editing?.id ?? null} onClose={() => setEditing(null)} />
       <ThemeEditor open={themeEditing !== null} theme={themeEditing?.theme ?? null} onClose={() => setThemeEditing(null)} />
     </>
