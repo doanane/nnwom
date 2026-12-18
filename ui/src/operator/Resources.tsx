@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AssistantTab } from "./AssistantTab";
 import { MediaTab } from "./MediaTab";
+import { MessagesTab } from "./MessagesTab";
 import { SongsTab } from "./SongsTab";
 import { ThemesTab } from "./ThemesTab";
 import type { ThemeRow } from "./types";
@@ -17,7 +18,7 @@ const TABS = [
 export type TabName = (typeof TABS)[number][0];
 
 /** The bottom area: Songs, Online, Media, Themes, Presentations and the AI Assistant. */
-export function Resources({ tab, onTab, onEdit, onNew, onEditTheme }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null) => void }) {
+export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessage }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null) => void; onEditMessage: (id: string) => void }) {
   const [height, setHeight] = useState(() => Number(localStorage.getItem("nnwom-resources")) || 0);
 
   useEffect(() => {
@@ -62,7 +63,8 @@ export function Resources({ tab, onTab, onEdit, onNew, onEditTheme }: { tab: Tab
         {tab === "media" && <MediaTab />}
         {tab === "themes" && <ThemesTab onEdit={onEditTheme} />}
         {tab === "assistant" && <AssistantTab />}
-        {(tab === "online" || tab === "messages") && (
+        {tab === "messages" && <MessagesTab onEdit={onEditMessage} />}
+        {tab === "online" && (
           <div className="tab">
             <div className="empty">
               <span>The {TABS.find(([id]) => id === tab)![1]} tab is not in the new screen yet.</span>
