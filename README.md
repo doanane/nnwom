@@ -223,3 +223,21 @@ Python, FastAPI, SQLite, plain JavaScript, faster-whisper, and the free
 Made so that no one at a service has to hunt for the words.
 
 </div>
+
+---
+
+## For developers: the screens
+
+The phone remote is written in **React, TypeScript and Tailwind CSS** in `ui/`.
+The other screens (operator, projector, stage) are still plain JavaScript in
+`frontend/` and are being moved over one at a time.
+
+```
+cd ui
+npm install
+npm run dev      # a live copy that talks to Nnwom running on port 8000
+npm run build    # writes the screens to frontend/app, which Python serves
+```
+
+The built files in `frontend/app` are kept in the repository, so running Nnwom
+from the source folder needs no Node.js.
