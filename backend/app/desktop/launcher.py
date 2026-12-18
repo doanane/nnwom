@@ -8,6 +8,8 @@ Starting it a second time just opens another window.
 import argparse
 import ctypes
 import logging
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -62,17 +64,45 @@ def tell(message: str) -> None:
     log.info("message: %s", message)
     if sys.platform == "win32":
         ctypes.windll.user32.MessageBoxW(None, message, "Nnwom", 0x40)
-    else:
-        print(message)
+        return
+    print(message)
+    try:
+        if sys.platform == "darwin":
+            text = message.replace("\\", "\\\\").replace('"', '\\"')
+            subprocess.run(
+                ["osascript", "-e", f'display dialog "{text}" with title "Nnwom" buttons {{"OK"}}'],
+                timeout=120,
+                check=False,
+            )
+        elif shutil.which("zenity"):
+            subprocess.run(["zenity", "--info", "--title=Nnwom", f"--text={message}"], timeout=120, check=False)
+        elif shutil.which("kdialog"):
+            subprocess.run(["kdialog", "--title", "Nnwom", "--msgbox", message], timeout=120, check=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+_lock_file = None  # kept open for as long as the app runs
 
 
 def _claim_single_instance() -> bool:
     """False if Nnwom is already running for this user."""
-    if sys.platform != "win32":
-        return True
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateMutexW(None, False, MUTEX)  # Windows frees it when we end
-    return ctypes.get_last_error() != _ALREADY_EXISTS
+    global _lock_file
+    if sys.platform == "win32":
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.CreateMutexW(None, False, MUTEX)  # Windows frees it when we end
+        return ctypes.get_last_error() != _ALREADY_EXISTS
+    import fcntl
+
+    paths.HOME.mkdir(parents=True, exist_ok=True)
+    handle = open(paths.HOME / "nnwom.lock", "w")  # noqa: SIM115
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return False
+    _lock_file = handle  # the system frees the lock when we end
+    return True
 
 
 def _free_port() -> tuple[int, list] | None:
