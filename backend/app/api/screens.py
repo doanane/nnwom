@@ -24,13 +24,14 @@ def home(request: Request):
 
 @router.get("/operator", dependencies=[Depends(require_operator)])
 def operator_page():
-    return page("operator")
-
-
-@router.get("/operator-next", dependencies=[Depends(require_operator)])
-def operator_next_page():
-    # The operator screen being rebuilt in React; the usual one is /operator.
+    # Built from the ui/ folder (React, TypeScript and Tailwind).
     return FileResponse(paths.FRONTEND / "app" / "operator.html")
+
+
+@router.get("/operator-classic", dependencies=[Depends(require_operator)])
+def operator_classic_page():
+    # The earlier operator screen, kept for one release in case the new one misbehaves.
+    return page("operator")
 
 
 @router.get("/display")
