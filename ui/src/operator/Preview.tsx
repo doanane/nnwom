@@ -3,6 +3,8 @@ import { SlideView } from "../slide/SlideView";
 import type { Content } from "../slide/types";
 import { Icon } from "./icons";
 import { EmptyState, SlideRows } from "./SlideRows";
+import { useDropZone } from "./dnd";
+import { useDropActions } from "./dropActions";
 import { LiveType } from "./LiveType";
 import { useOp } from "./store";
 import { useViewSize, ViewSizeButton } from "./viewSize";
@@ -119,6 +121,16 @@ export function Preview({ onEdit }: { onEdit: (songId: string) => void }) {
   const size = useViewSize("preview");
   const folded = useLayout().isFolded("preview");
   const list = useRef<HTMLDivElement>(null);
+  const drops = useDropActions();
+  const zone = useDropZone({
+    item: ["Preview", drops.previewItem],
+    song: ["Preview", drops.previewSong],
+    media: ["Preview", drops.previewMediaId],
+    theme: ["Use this theme", drops.theme],
+    online: ["Preview", drops.previewOnline],
+    files: ["Add and preview", (files) => void drops.files(files)],
+  });
+  const monitorZone = useDropZone({ media: ["Background", drops.background], theme: ["Use theme", drops.theme] });
 
   // A new song starts at the top.
   useEffect(() => {
@@ -146,7 +158,7 @@ export function Preview({ onEdit }: { onEdit: (songId: string) => void }) {
   }, [media, song, selected, op.settings, op.live?.theme]);
 
   return (
-    <section id="preview-panel" className={`panel${folded ? " folded" : ""}`} aria-label="Preview">
+    <section id="preview-panel" className={`panel ${zone.className}${folded ? " folded" : ""}`} aria-label="Preview" data-drop={zone["data-drop"]} onDragOver={zone.onDragOver} onDragLeave={zone.onDragLeave} onDrop={zone.onDrop}>
       <header>
         <span className="panel-name">Preview</span>
         <strong id="preview-title">{media?.name ?? song?.title ?? ""}</strong>
@@ -195,7 +207,7 @@ export function Preview({ onEdit }: { onEdit: (songId: string) => void }) {
       <div className="output">
         <div className="output-head">Preview Output</div>
         <div className="monitor-row">
-          <div id="preview-monitor" className="monitor">
+          <div id="preview-monitor" className={`monitor ${monitorZone.className}`} data-drop={monitorZone["data-drop"]} onDragOver={monitorZone.onDragOver} onDragLeave={monitorZone.onDragLeave} onDrop={monitorZone.onDrop}>
             <SlideView content={content} video="still" className="h-full w-full" />
           </div>
           <PreviewTools onEdit={onEdit} />
