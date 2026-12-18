@@ -1,4 +1,8 @@
 import { useEffect, useState } from "react";
+import { MediaTab } from "./MediaTab";
+import { SongsTab } from "./SongsTab";
+import { ThemesTab } from "./ThemesTab";
+import type { ThemeRow } from "./types";
 
 const TABS = [
   ["songs", "Songs"],
@@ -12,7 +16,7 @@ const TABS = [
 export type TabName = (typeof TABS)[number][0];
 
 /** The bottom area: Songs, Online, Media, Themes, Presentations and the AI Assistant. */
-export function Resources({ tab, onTab }: { tab: TabName; onTab: (tab: TabName) => void }) {
+export function Resources({ tab, onTab, onEdit, onNew, onEditTheme }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null) => void }) {
   const [height, setHeight] = useState(() => Number(localStorage.getItem("nnwom-resources")) || 0);
 
   useEffect(() => {
@@ -45,11 +49,24 @@ export function Resources({ tab, onTab }: { tab: TabName; onTab: (tab: TabName) 
             ))}
           </nav>
         </div>
-        <div className="tab">
-          <div className="empty">
-            <span>The {TABS.find(([id]) => id === tab)![1]} tab is not in the new screen yet.</span>
+        {tab === "songs" && (
+          <SongsTab
+            onEdit={onEdit}
+            onNew={onNew}
+            onSearchOnline={() => onTab("online")}
+            onSyncSong={() => alert("Syncing with a recording is not in the new screen yet.")}
+            onAddRecording={() => alert("Adding a recording is not in the new screen yet.")}
+          />
+        )}
+        {tab === "media" && <MediaTab />}
+        {tab === "themes" && <ThemesTab onEdit={onEditTheme} />}
+        {(tab === "online" || tab === "messages" || tab === "assistant") && (
+          <div className="tab">
+            <div className="empty">
+              <span>The {TABS.find(([id]) => id === tab)![1]} tab is not in the new screen yet.</span>
+            </div>
           </div>
-        </div>
+        )}
       </section>
     </>
   );
