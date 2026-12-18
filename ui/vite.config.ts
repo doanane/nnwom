@@ -17,6 +17,7 @@ export default defineConfig({
         remote: resolve(__dirname, "remote.html"),
         stage: resolve(__dirname, "stage.html"),
         display: resolve(__dirname, "display.html"),
+        operator: resolve(__dirname, "operator.html"),
       } },
   },
   server: {
