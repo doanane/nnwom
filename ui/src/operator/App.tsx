@@ -19,7 +19,7 @@ import { Preview } from "./Preview";
 import { useProjector } from "./projector";
 import { Resources, type TabName } from "./Resources";
 import { Schedule } from "./Schedule";
-import { useShortcuts } from "./shortcuts";
+import { useLetterKeys, useShortcuts } from "./shortcuts";
 import { OperatorProvider, useOp } from "./store";
 import { ToastProvider } from "./Toast";
 import { Toolbar } from "./Toolbar";
@@ -31,6 +31,7 @@ function Screen() {
   const { tab, setTab } = ui;
   const audio = useAudio();
   const projector = useProjector();
+  useLetterKeys();
   useShortcuts(op, {
     search: () => {
       setTab("songs");
