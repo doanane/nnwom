@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { AudioProvider, useAudio } from "./audio";
+import { UiProvider, useUi } from "./uiState";
 import { DialogProvider } from "./dialogState";
 import { useImporting } from "./importing";
 import { MessageEditor } from "./MessageEditor";
@@ -24,9 +26,20 @@ import { LayoutProvider, Workspace } from "./Workspace";
 
 function Screen() {
   const op = useOp();
-  const [tab, setTab] = useState<TabName>("songs");
+  const ui = useUi();
+  const { tab, setTab } = ui;
+  const audio = useAudio();
   const projector = useProjector();
-  useShortcuts(op);
+  useShortcuts(op, {
+    search: () => {
+      setTab("songs");
+      setTimeout(() => op.focusSearch.current(), 50);
+    },
+    finder: () => audio.openFinder(""),
+    listen: () => void audio.finder.toggleListening(),
+    type: () => ui.setLiveType(true),
+    auto: () => void audio.follower.toggleFollowing(),
+  });
   useEffect(() => guardFileDrops(), []);
 
   const importing = useImporting();
@@ -81,13 +94,17 @@ export function App() {
     <ToastProvider>
       <MenuProvider>
         <OperatorProvider>
+          <UiProvider>
           <ScheduleFilesProvider>
           <LayoutProvider>
             <DialogProvider>
-              <Screen />
+              <AudioProvider>
+                <Screen />
+              </AudioProvider>
             </DialogProvider>
           </LayoutProvider>
           </ScheduleFilesProvider>
+          </UiProvider>
         </OperatorProvider>
       </MenuProvider>
     </ToastProvider>
