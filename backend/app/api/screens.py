@@ -27,6 +27,12 @@ def operator_page():
     return page("operator")
 
 
+@router.get("/operator-next", dependencies=[Depends(require_operator)])
+def operator_next_page():
+    # The operator screen being rebuilt in React; the usual one is /operator.
+    return FileResponse(paths.FRONTEND / "app" / "operator.html")
+
+
 @router.get("/display")
 def display_page():
     return FileResponse(paths.FRONTEND / "app" / "display.html")
