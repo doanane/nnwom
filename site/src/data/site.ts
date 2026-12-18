@@ -16,8 +16,8 @@ export type Platform = {
 export const platforms: Platform[] = [
   { id: "windows", system: "Windows", label: "Windows 10 and 11", needs: "Windows 10 or 11, 64-bit", file: `Nnwom-Setup-${VERSION}.exe`, ready: true },
   { id: "macos-arm", system: "macOS", label: "Mac with Apple silicon", needs: "macOS 11 or newer, M1 and later", file: `Nnwom-${VERSION}-macos-arm64.dmg`, ready: false },
-  { id: "macos-intel", system: "macOS", label: "Mac with an Intel chip", needs: "macOS 11 or newer", file: `Nnwom-${VERSION}-macos-x64.dmg`, ready: false },
-  { id: "linux", system: "Linux", label: "Linux", needs: "64-bit Linux with Chrome, Chromium, Edge or Brave", file: `Nnwom-${VERSION}-linux-x64.tar.gz`, ready: false },
+  { id: "macos-intel", system: "macOS", label: "Mac with an Intel chip", needs: "macOS 11 or newer", file: `Nnwom-${VERSION}-macos-x64.dmg`, ready: true },
+  { id: "linux", system: "Linux", label: "Linux", needs: "64-bit Linux with Chrome, Chromium, Edge or Brave", file: `Nnwom-${VERSION}-linux-x64.tar.gz`, ready: true },
 ];
 
 export const fileUrl = (file: string) => `${REPO}/releases/download/v${VERSION}/${file}`;
