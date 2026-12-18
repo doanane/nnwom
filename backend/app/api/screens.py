@@ -39,7 +39,8 @@ def stage_page():
 
 @router.get("/remote")
 def remote_page():
-    return page("remote")
+    # Built from the ui/ folder (React, TypeScript and Tailwind).
+    return FileResponse(paths.FRONTEND / "app" / "remote.html")
 
 
 @router.websocket("/ws")
