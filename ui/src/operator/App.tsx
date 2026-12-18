@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { DialogProvider } from "./dialogState";
 import { useImporting } from "./importing";
+import { SettingsDialog } from "./SettingsDialog";
+import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
 import { ThemeEditor } from "./ThemeEditor";
 import type { ThemeRow } from "./types";
@@ -58,6 +61,11 @@ function Screen() {
         <Live />
       </Workspace>
       <Resources tab={tab} onTab={setTab} onEdit={editSong} onNew={() => editSong(null)} onEditTheme={(theme) => setThemeEditing({ theme })} />
+      <SettingsDialog />
+      <CountdownDialog />
+      <RemoteDialog />
+      <LogDialog />
+      <HelpDialog />
       <SongEditor open={editing !== null} songId={editing?.id ?? null} onClose={() => setEditing(null)} />
       <ThemeEditor open={themeEditing !== null} theme={themeEditing?.theme ?? null} onClose={() => setThemeEditing(null)} />
     </>
@@ -70,7 +78,9 @@ export function App() {
       <MenuProvider>
         <OperatorProvider>
           <LayoutProvider>
-            <Screen />
+            <DialogProvider>
+              <Screen />
+            </DialogProvider>
           </LayoutProvider>
         </OperatorProvider>
       </MenuProvider>
