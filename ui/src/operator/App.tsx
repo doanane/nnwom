@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useImporting } from "./importing";
+import { SongEditor } from "./SongEditor";
+import { ThemeEditor } from "./ThemeEditor";
+import type { ThemeRow } from "./types";
 import { guardFileDrops } from "./dnd";
 import { Live } from "./Live";
 import { MenuBar } from "./MenuBar";
@@ -20,25 +24,42 @@ function Screen() {
   useShortcuts(op);
   useEffect(() => guardFileDrops(), []);
 
-  // The editors come with the next parts of this screen.
-  const noEditor = () => alert("Editing songs is not in the new screen yet.");
+  const importing = useImporting();
+  const picker = useRef<HTMLInputElement>(null);
+  const [editing, setEditing] = useState<{ id: string | null } | null>(null);
+  const [themeEditing, setThemeEditing] = useState<{ theme: ThemeRow | null } | null>(null);
+  const editSong = (id: string | null) => setEditing({ id });
+  const noEditor = () => alert("Editing messages is not in the new screen yet.");
   const askToLeave = async () => true;
 
   return (
     <>
-      <MenuBar online={op.online} onTab={(name) => setTab(name as TabName)} onProjector={() => void projector.toggle()} onEdit={noEditor} />
-      <Toolbar projectorOpen={projector.open} onProjector={() => void projector.toggle()} />
+      <MenuBar online={op.online} onTab={(name) => setTab(name as TabName)} onProjector={() => void projector.toggle()} onEdit={editSong} />
+      <Toolbar projectorOpen={projector.open} onProjector={() => void projector.toggle()} onNew={() => editSong(null)} onImport={() => picker.current?.click()} />
+      <input
+        id="import-file"
+        ref={picker}
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => {
+          void importing.addFiles([...(e.target.files ?? [])]);
+          e.target.value = "";
+        }}
+      />
       {op.restartNeeded && (
         <div id="restart-needed" role="alert">
           Nnwom was updated. Close the black window, then run <strong>start.bat</strong> again.
         </div>
       )}
       <Workspace>
-        <Schedule onNew={askToLeave} onOpenEditor={noEditor} onOpenMessageEditor={noEditor} />
-        <Preview onEdit={noEditor} />
+        <Schedule onNew={askToLeave} onOpenEditor={editSong} onOpenMessageEditor={noEditor} />
+        <Preview onEdit={editSong} />
         <Live />
       </Workspace>
-      <Resources tab={tab} onTab={setTab} />
+      <Resources tab={tab} onTab={setTab} onEdit={editSong} onNew={() => editSong(null)} onEditTheme={(theme) => setThemeEditing({ theme })} />
+      <SongEditor open={editing !== null} songId={editing?.id ?? null} onClose={() => setEditing(null)} />
+      <ThemeEditor open={themeEditing !== null} theme={themeEditing?.theme ?? null} onClose={() => setThemeEditing(null)} />
     </>
   );
 }
