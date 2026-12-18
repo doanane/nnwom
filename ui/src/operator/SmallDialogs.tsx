@@ -227,6 +227,7 @@ export function HelpDialog() {
   return (
     <Dialog id="help" open={dialogs.current === "help"} onClose={dialogs.close}>
       <h2>Help</h2>
+      <p><button id="tour-again" type="button" className="primary" onClick={() => dialogs.open("tour")}>Quick tour</button></p>
       <dl>
         <dt>Schedule</dt>
         <dd>Songs, pictures and videos for one service, in order. Double-click to show. The arrow opens a song&apos;s slides.</dd>
