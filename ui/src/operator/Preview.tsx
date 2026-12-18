@@ -3,6 +3,7 @@ import { SlideView } from "../slide/SlideView";
 import type { Content } from "../slide/types";
 import { Icon } from "./icons";
 import { EmptyState, SlideRows } from "./SlideRows";
+import { LiveType } from "./LiveType";
 import { useOp } from "./store";
 import { useViewSize, ViewSizeButton } from "./viewSize";
 import { PanelMax, useLayout } from "./Workspace";
@@ -152,6 +153,7 @@ export function Preview({ onEdit }: { onEdit: (songId: string) => void }) {
         <PanelMax which="preview" />
         <ViewSizeButton which="preview" />
       </header>
+      <LiveType />
       <div id="preview" ref={list} className={`slides view-${size}`}>
         {media ? (
           <div className="media-card">
