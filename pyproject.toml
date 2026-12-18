@@ -1,6 +1,6 @@
 [project]
 name = "nnwom"
-version = "1.17.1"
+version = "1.18.0"
 description = "Lyrics and media projection for churches"
 requires-python = ">=3.11"
 
