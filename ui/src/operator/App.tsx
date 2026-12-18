@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DialogProvider } from "./dialogState";
 import { useImporting } from "./importing";
 import { MessageEditor } from "./MessageEditor";
+import { ScheduleFilesProvider, useScheduleFiles } from "./ScheduleFiles";
 import { SettingsDialog } from "./SettingsDialog";
 import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
@@ -35,11 +36,11 @@ function Screen() {
   const editSong = (id: string | null) => setEditing({ id });
   const [messageEditing, setMessageEditing] = useState<{ id: string } | null>(null);
   const editMessage = (id: string) => setMessageEditing({ id });
-  const askToLeave = async () => true;
+  const files = useScheduleFiles();
 
   return (
     <>
-      <MenuBar online={op.online} onTab={(name) => setTab(name as TabName)} onProjector={() => void projector.toggle()} onEdit={editSong} />
+      <MenuBar online={op.online} onTab={(name) => setTab(name as TabName)} onProjector={() => void projector.toggle()} onEdit={editSong} onNewSong={() => editSong(null)} />
       <Toolbar projectorOpen={projector.open} onProjector={() => void projector.toggle()} onNew={() => editSong(null)} onImport={() => picker.current?.click()} />
       <input
         id="import-file"
@@ -58,7 +59,7 @@ function Screen() {
         </div>
       )}
       <Workspace>
-        <Schedule onNew={askToLeave} onOpenEditor={editSong} onOpenMessageEditor={editMessage} />
+        <Schedule onNew={files.guardSchedule} onOpenEditor={editSong} onOpenMessageEditor={editMessage} />
         <Preview onEdit={editSong} />
         <Live />
       </Workspace>
@@ -80,11 +81,13 @@ export function App() {
     <ToastProvider>
       <MenuProvider>
         <OperatorProvider>
+          <ScheduleFilesProvider>
           <LayoutProvider>
             <DialogProvider>
               <Screen />
             </DialogProvider>
           </LayoutProvider>
+          </ScheduleFilesProvider>
         </OperatorProvider>
       </MenuProvider>
     </ToastProvider>
