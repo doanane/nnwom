@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DialogProvider } from "./dialogState";
 import { useImporting } from "./importing";
+import { MessageEditor } from "./MessageEditor";
 import { SettingsDialog } from "./SettingsDialog";
 import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
@@ -32,7 +33,8 @@ function Screen() {
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
   const [themeEditing, setThemeEditing] = useState<{ theme: ThemeRow | null } | null>(null);
   const editSong = (id: string | null) => setEditing({ id });
-  const noEditor = () => alert("Editing messages is not in the new screen yet.");
+  const [messageEditing, setMessageEditing] = useState<{ id: string } | null>(null);
+  const editMessage = (id: string) => setMessageEditing({ id });
   const askToLeave = async () => true;
 
   return (
@@ -56,11 +58,12 @@ function Screen() {
         </div>
       )}
       <Workspace>
-        <Schedule onNew={askToLeave} onOpenEditor={editSong} onOpenMessageEditor={noEditor} />
+        <Schedule onNew={askToLeave} onOpenEditor={editSong} onOpenMessageEditor={editMessage} />
         <Preview onEdit={editSong} />
         <Live />
       </Workspace>
-      <Resources tab={tab} onTab={setTab} onEdit={editSong} onNew={() => editSong(null)} onEditTheme={(theme) => setThemeEditing({ theme })} />
+      <Resources tab={tab} onTab={setTab} onEdit={editSong} onNew={() => editSong(null)} onEditTheme={(theme) => setThemeEditing({ theme })} onEditMessage={editMessage} />
+      <MessageEditor open={messageEditing !== null} messageId={messageEditing?.id ?? null} onClose={() => setMessageEditing(null)} />
       <SettingsDialog />
       <CountdownDialog />
       <RemoteDialog />
