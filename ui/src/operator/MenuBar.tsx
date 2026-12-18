@@ -1,5 +1,6 @@
 import { useDialogs } from "./dialogState";
 import { useMenu, type MenuItem } from "./Menu";
+import { useScheduleFiles } from "./ScheduleFiles";
 import { useOp } from "./store";
 import { useLayout } from "./Workspace";
 
@@ -7,10 +8,11 @@ type Title = "file" | "edit" | "live" | "view";
 const LINE: MenuItem = { separator: true };
 const SOON = (label: string): MenuItem => ({ label, disabled: true, action: () => {} });
 
-export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: string) => void; onProjector: () => void; onEdit: (songId: string) => void; online: boolean }) {
+export function MenuBar({ onTab, onProjector, onEdit, onNewSong, online }: { onTab: (tab: string) => void; onProjector: () => void; onEdit: (songId: string) => void; onNewSong: () => void; online: boolean }) {
   const op = useOp();
   const layout = useLayout();
   const dialogs = useDialogs();
+  const files = useScheduleFiles();
   const { openMenu, closeMenu, openBy } = useMenu();
   const open = openBy?.getAttribute("data-title") ?? null;
 
@@ -20,17 +22,17 @@ export function MenuBar({ onTab, onProjector, onEdit, online }: { onTab: (tab: s
     switch (title) {
       case "file":
         return [
-          SOON("New song"), SOON("Import files…"), LINE,
+          { label: "New song", action: onNewSong }, { label: "Import files…", action: () => document.getElementById("import-file")?.click() }, LINE,
           { label: "New schedule", action: () => document.getElementById("setlist-new")?.click() },
-          SOON("Save schedule"), SOON("Open schedule…"),
+          { label: "Save schedule", hint: "Ctrl+S", disabled: !op.setlist, action: () => void files.saveSchedule() }, { label: "Save schedule as…", disabled: !op.setlist, action: () => void files.saveSchedule({ saveAs: true }) }, { label: "Open schedule…", action: () => void files.openScheduleDialog() },
           { label: "Delete schedule", disabled: !op.setlist, action: () => document.getElementById("setlist-delete")?.click() },
-          LINE, { label: "Service log…", action: () => dialogs.open("log") }, { label: "Settings…", action: () => dialogs.open("settings") },
+          LINE, { label: "Service log…", action: () => dialogs.open("log") }, { label: "Settings…", action: () => dialogs.open("settings") }, LINE, { label: "Exit", action: () => void files.exitApp() },
         ];
       case "edit":
         return [
           { label: "Edit the words", disabled: !song, action: () => song && onEdit(song.id) },
           { label: "Add to schedule", disabled: !song, action: () => song && void op.schedule([{ song_id: song.id }]) },
-          LINE, SOON("Search songs"),
+          LINE, { label: "Search songs", hint: "Ctrl+K", action: () => op.focusSearch.current() },
         ];
       case "live":
         return [
