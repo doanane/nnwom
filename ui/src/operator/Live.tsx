@@ -4,6 +4,8 @@ import { liveContent } from "../slide/content";
 import { SlideView } from "../slide/SlideView";
 import { Icon } from "./icons";
 import { EmptyState, SlideRows } from "./SlideRows";
+import { useFollow } from "./audio";
+import { FollowControls, TimingPop, useTimingPop } from "./FollowControls";
 import { useOp } from "./store";
 import type { Song } from "./types";
 import { useViewSize, ViewSizeButton } from "./viewSize";
@@ -62,6 +64,8 @@ function Transport() {
 
 /** The Live panel: what the congregation sees now. */
 export function Live() {
+  const follow = useFollow();
+  const timing = useTimingPop();
   const op = useOp();
   const { live, settings } = op;
   const size = useViewSize("live");
@@ -133,7 +137,8 @@ export function Live() {
         <span className="panel-name">Live</span>
         <strong id="live-title">{media?.name ?? live?.title ?? ""}</strong>
         <span className="spacer" />
-        <span id="live-mode">{live?.mode === "live_type" ? "Live typing" : ""}</span>
+        <FollowControls timingOpen={timing.open} onTiming={timing.toggle} />
+        <span id="live-mode">{follow.following ? follow.label : live?.mode === "live_type" ? "Live typing" : ""}</span>
         <button id="live-save" type="button" className="primary" hidden={!live?.temporary || Boolean(media)} onClick={() => live?.song_id && void op.saveSong(live.song_id)}>
           <Icon name="save" />
           <span className="label">Save song</span>
@@ -141,6 +146,7 @@ export function Live() {
         <PanelMax which="live" />
         <ViewSizeButton which="live" />
       </header>
+      <TimingPop open={timing.open} onClose={timing.close} />
       <div id="live-slides" className={`slides view-${size}`}>
         {media ? (
           <Transport />
@@ -177,6 +183,10 @@ export function Live() {
               </div>
             </div>
             <div id="next-label">{next}</div>
+            <div id="follow-status" hidden={!follow.following}>
+              <meter id="follow-level" min={0} max={1} low={0.05} optimum={0.5} value={follow.level} hidden={!follow.showLevel} />
+              <span id="follow-text" title={follow.text}>{follow.text}</span>
+            </div>
           </div>
         </div>
       </div>
