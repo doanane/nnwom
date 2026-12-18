@@ -39,6 +39,11 @@ function useOperatorState() {
   // Songs shown in the schedule come from this cache; bumping the counter redraws them.
   const [songsVersion, setSongsVersion] = useState(0);
 
+  // The song most recently in Preview, for "this song" actions.
+  const lastSong = useRef<string | null>(null);
+  // Set by the Songs tab, so Ctrl+K and / can reach its search box.
+  const focusSearch = useRef<() => void>(() => {});
+
   // ---- live commands, in the order the keys were pressed
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const liveCommand = useCallback(
@@ -65,6 +70,7 @@ function useOperatorState() {
     }
     index = Math.max(0, Math.min(index, (next?.slides.length ?? 1) - 1));
     wanted.current = next?.id ?? null;
+    if (next) lastSong.current = next.id;
     setSong(next);
     setMedia(null);
     setSelected(index);
@@ -145,6 +151,16 @@ function useOperatorState() {
     },
     [attempt, showSong],
   );
+
+  // ---- pictures and videos
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const itemsRef = useRef<MediaItem[]>([]);
+  itemsRef.current = mediaItems;
+  const loadMedia = useCallback(async () => {
+    const loaded = await attempt(() => api<MediaItem[]>("GET", "/media"));
+    if (loaded) setMediaItems(loaded);
+    return loaded ?? itemsRef.current;
+  }, [attempt]);
 
   // ---- themes
   const loadThemes = useCallback(async () => {
@@ -286,11 +302,17 @@ function useOperatorState() {
   useEffect(() => {
     void loadThemes();
     void loadSetlists();
+    void loadMedia();
     // Closing the main window closes the projector window with it, without a wait.
     const leaving = () => navigator.sendBeacon("/api/system/leaving");
     addEventListener("pagehide", leaving);
     return () => removeEventListener("pagehide", leaving);
-  }, [loadThemes, loadSetlists]);
+  }, [loadThemes, loadSetlists, loadMedia]);
+
+  // Media changed on another screen.
+  useEffect(() => {
+    if (mediaVersion) void loadMedia();
+  }, [mediaVersion, loadMedia]);
 
   return {
     online, live, settings, themes, highlight, restartNeeded,
@@ -299,7 +321,8 @@ function useOperatorState() {
     setlist, setlists, loadSetlists, createSetlist, schedule, changeSetlist, clearSetlist, dirty,
     songsVersion, bumpSongs: () => setSongsVersion((n) => n + 1),
     mediaVersion, libraryVersion, autoRemote,
-    loadThemes,
+    bumpLibrary: () => setLibraryVersion((n) => n + 1),
+    loadThemes, mediaItems, loadMedia, lastSong, focusSearch,
   };
 }
 
