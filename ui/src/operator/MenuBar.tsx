@@ -1,3 +1,5 @@
+import { useAudio } from "./audio";
+import { useUi } from "./uiState";
 import { useDialogs } from "./dialogState";
 import { useMenu, type MenuItem } from "./Menu";
 import { useScheduleFiles } from "./ScheduleFiles";
@@ -6,12 +8,13 @@ import { useLayout } from "./Workspace";
 
 type Title = "file" | "edit" | "live" | "view";
 const LINE: MenuItem = { separator: true };
-const SOON = (label: string): MenuItem => ({ label, disabled: true, action: () => {} });
 
 export function MenuBar({ onTab, onProjector, onEdit, onNewSong, online }: { onTab: (tab: string) => void; onProjector: () => void; onEdit: (songId: string) => void; onNewSong: () => void; online: boolean }) {
   const op = useOp();
   const layout = useLayout();
   const dialogs = useDialogs();
+  const audio = useAudio();
+  const ui = useUi();
   const files = useScheduleFiles();
   const { openMenu, closeMenu, openBy } = useMenu();
   const open = openBy?.getAttribute("data-title") ?? null;
@@ -43,7 +46,7 @@ export function MenuBar({ onTab, onProjector, onEdit, onNewSong, online }: { onT
           { label: "Logo", hint: "G", checked: Boolean(live?.logo), action: () => void op.liveCommand("logo") },
           { label: "Black", hint: "B", checked: Boolean(live?.black), action: () => void op.liveCommand("black") },
           { label: "Clear", hint: "X", checked: Boolean(live?.clear), action: () => void op.liveCommand("clear") },
-          LINE, SOON("Automatic slides"), SOON("Live typing"), { label: "Countdown…", action: () => dialogs.open("countdown") },
+          LINE, { label: "Automatic slides", hint: "A", action: () => void audio.follower.toggleFollowing() }, { label: "Live typing", hint: "L", action: () => ui.setLiveType(true) }, { label: "Countdown…", action: () => dialogs.open("countdown") },
           LINE, { label: "Open the live screen", action: onProjector },
         ];
       case "view":
