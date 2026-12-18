@@ -1,8 +1,10 @@
-"""The app window, drawn by Microsoft Edge (on every Windows 10 and 11 laptop)
-or Google Chrome, without tabs or an address bar."""
+"""The app window, drawn by Microsoft Edge (on every Windows 10 and 11 laptop),
+Google Chrome, Chromium or Brave, without tabs or an address bar."""
 
 import os
+import shutil
 import subprocess
+import sys
 import webbrowser
 from pathlib import Path
 
@@ -14,7 +16,35 @@ _BROWSERS = (
 _ROOTS = ("PROGRAMFILES(X86)", "PROGRAMFILES", "LOCALAPPDATA")
 
 
-def find_browser() -> Path | None:
+_MAC_BROWSERS = (
+    "Google Chrome.app/Contents/MacOS/Google Chrome",
+    "Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "Chromium.app/Contents/MacOS/Chromium",
+    "Brave Browser.app/Contents/MacOS/Brave Browser",
+)
+_LINUX_BROWSERS = (
+    "google-chrome",
+    "google-chrome-stable",
+    "chromium",
+    "chromium-browser",
+    "microsoft-edge",
+    "microsoft-edge-stable",
+    "brave-browser",
+)
+
+
+def find_browser(platform: str = sys.platform) -> Path | None:
+    if platform == "darwin":
+        for browser in _MAC_BROWSERS:
+            for root in (Path("/Applications"), Path.home() / "Applications"):
+                if (path := root / browser).is_file():
+                    return path
+        return None
+    if platform != "win32":
+        for name in _LINUX_BROWSERS:
+            if found := shutil.which(name):
+                return Path(found)
+        return None
     for browser in _BROWSERS:
         for variable in _ROOTS:
             root = os.environ.get(variable)
@@ -56,6 +86,13 @@ def close_windows_command(profile: Path) -> list[str]:
 def close_windows(profile: Path) -> None:
     """Close every window of the app, as ending EasyWorship ends its output."""
     if os.name != "nt":
+        try:
+            # Only processes started with this profile folder are matched.
+            subprocess.run(
+                ["pkill", "-f", f"--user-data-dir={profile}"], timeout=15, check=False
+            )
+        except (OSError, subprocess.SubprocessError):
+            pass
         return
     try:
         subprocess.run(
