@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.17.0";
-export const SHA256 = "68f982bd7c41aa91fdb053bbdc6bc201e00b0048034cb470643f3575ef200407";
+export const VERSION = "1.17.1";
+export const SHA256 = "6dff63a10dd2abf5296675c8caa856b1d10454b3f312cfbf62642f2f84229dc5";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
@@ -27,6 +27,19 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.17.1",
+    when: "December 2026",
+    groups: [
+      {
+        title: "Better",
+        items: [
+          "The phone remote, stage screen and projector are rebuilt, and look and behave as before.",
+          "Nnwom can now be built for macOS and Linux as well as Windows.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.17.0",
     when: "December 2026",
