@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AssistantTab } from "./AssistantTab";
 import { MediaTab } from "./MediaTab";
 import { SongsTab } from "./SongsTab";
 import { ThemesTab } from "./ThemesTab";
@@ -60,7 +61,8 @@ export function Resources({ tab, onTab, onEdit, onNew, onEditTheme }: { tab: Tab
         )}
         {tab === "media" && <MediaTab />}
         {tab === "themes" && <ThemesTab onEdit={onEditTheme} />}
-        {(tab === "online" || tab === "messages" || tab === "assistant") && (
+        {tab === "assistant" && <AssistantTab />}
+        {(tab === "online" || tab === "messages") && (
           <div className="tab">
             <div className="empty">
               <span>The {TABS.find(([id]) => id === tab)![1]} tab is not in the new screen yet.</span>
