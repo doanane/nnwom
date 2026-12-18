@@ -1,0 +1,228 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api } from "./api";
+import { Dialog } from "./Dialog";
+import { useDialogs } from "./dialogState";
+import { testKey, useProviders } from "./providers";
+import { useOp } from "./store";
+import { useToast } from "./Toast";
+
+type Values = {
+  lines_per_slide: number;
+  font_min: number;
+  same_size: boolean;
+  highlight_words: boolean;
+  highlight_color: string;
+  auto_save_online: boolean;
+  three_as_e: boolean;
+  logo_media: string;
+  church_name: string;
+  listen_engine: string;
+  whisper_language: string;
+  follow_mode: string;
+  follow_seconds: number;
+  audd_token: string;
+  ai_provider: string;
+  ai_key: string;
+  ai_model: string;
+};
+
+type Gospel = { listed: number; saved: number; running: boolean; done: number; total: number; message?: string };
+
+/** Settings: slides and search, the logo, listening, automatic slides, the AI key. */
+export function SettingsDialog() {
+  const dialogs = useDialogs();
+  const open = dialogs.current === "settings";
+  const op = useOp();
+  const { toast, attempt } = useToast();
+  const providers = useProviders();
+  const [values, setValues] = useState<Values | null>(null);
+  const [error, setError] = useState("");
+  const [keyResult, setKeyResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [gospel, setGospel] = useState<Gospel | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!open) return;
+    setError("");
+    setKeyResult(null);
+    void attempt(async () => {
+      const [settings] = await Promise.all([api<Values>("GET", "/settings"), op.loadMedia()]);
+      setValues(settings);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // The gospel library downloads in the background; check on it while the box is open.
+  useEffect(() => {
+    if (!open) return;
+    let stopped = false;
+    const look = async () => {
+      try {
+        const g = await api<Gospel>("GET", "/gospel/status");
+        if (stopped) return;
+        setGospel(g);
+        if (g.running) timer.current = window.setTimeout(look, 2000);
+      } catch {
+        if (!stopped) setGospel(null);
+      }
+    };
+    void look();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer.current);
+    };
+  }, [open]);
+
+  const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((now) => (now ? { ...now, [key]: value } : now));
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!values) return;
+    try {
+      await api("PATCH", "/settings", {
+        ...values,
+        lines_per_slide: Number(values.lines_per_slide),
+        font_min: Number(values.font_min),
+        follow_seconds: Number(values.follow_seconds),
+        audd_token: values.audd_token.trim(),
+        ai_key: values.ai_key.trim(),
+        ai_model: values.ai_model.trim(),
+        church_name: values.church_name.trim(),
+      });
+      dialogs.close();
+      toast("Settings saved.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not save.");
+    }
+  };
+
+  const toggleGospel = async () => {
+    window.clearTimeout(timer.current);
+    await attempt(() => api("POST", gospel?.running ? "/gospel/stop" : "/gospel/download"));
+    window.setTimeout(async () => {
+      try {
+        const g = await api<Gospel>("GET", "/gospel/status");
+        setGospel(g);
+        if (g.running) timer.current = window.setTimeout(function again() {
+          void api<Gospel>("GET", "/gospel/status").then((n) => {
+            setGospel(n);
+            if (n.running) timer.current = window.setTimeout(again, 2000);
+          });
+        }, 2000);
+      } catch {
+        /* the status line just stays as it was */
+      }
+    }, 400);
+  };
+
+  const progress = gospel?.running ? ` · getting ${gospel.done} of ${gospel.total}` : gospel?.message ? ` · ${gospel.message}` : "";
+
+  return (
+    <Dialog id="settings" open={open} onClose={dialogs.close}>
+      <form id="settings-form" onSubmit={save}>
+        <h2>Settings</h2>
+        {values && (
+          <div className="grid">
+            <h3>Slides and search</h3>
+            <span />
+            <label htmlFor="set-lines">Lines per slide</label>
+            <select id="set-lines" value={values.lines_per_slide} onChange={(e) => set("lines_per_slide", Number(e.target.value))}>
+              {[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}
+            </select>
+            <label htmlFor="set-min">Smallest text size</label>
+            <input id="set-min" type="number" min={12} max={200} required value={values.font_min} onChange={(e) => set("font_min", Number(e.target.value))} />
+            <label htmlFor="set-same">Same text size on every slide</label>
+            <input id="set-same" type="checkbox" checked={values.same_size} onChange={(e) => set("same_size", e.target.checked)} />
+            <label htmlFor="set-highlight">Colour the word being sung (on Auto)</label>
+            <span className="inline">
+              <input id="set-highlight" type="checkbox" checked={values.highlight_words} onChange={(e) => set("highlight_words", e.target.checked)} />
+              <input id="set-highlight-color" type="color" aria-label="Colour of the word being sung" value={values.highlight_color} onChange={(e) => set("highlight_color", e.target.value)} />
+            </span>
+            <label htmlFor="set-autosave">Keep songs found online when double-clicked</label>
+            <input id="set-autosave" type="checkbox" checked={values.auto_save_online} onChange={(e) => set("auto_save_online", e.target.checked)} />
+            <label htmlFor="set-three">Search reads 3 as ɛ (“y3da”)</label>
+            <input id="set-three" type="checkbox" checked={values.three_as_e} onChange={(e) => set("three_as_e", e.target.checked)} />
+            <h3>Logo screen</h3>
+            <span />
+            <label htmlFor="set-logo">Logo picture</label>
+            <select id="set-logo" value={values.logo_media ?? ""} onChange={(e) => set("logo_media", e.target.value)}>
+              <option value="">None (church name)</option>
+              {op.mediaItems.filter((m) => m.kind === "image").map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </select>
+            <label htmlFor="set-church">or church name</label>
+            <input id="set-church" type="text" maxLength={100} value={values.church_name ?? ""} onChange={(e) => set("church_name", e.target.value)} />
+            <h3>Listening</h3>
+            <span />
+            <label htmlFor="set-engine">Turn singing into words with</label>
+            <select id="set-engine" value={values.listen_engine} onChange={(e) => set("listen_engine", e.target.value)}>
+              <option value="auto">Automatic (Whisper if installed)</option>
+              <option value="whisper">Whisper, on this laptop (free)</option>
+              <option value="browser">Chrome speech (free, needs internet)</option>
+            </select>
+            <label htmlFor="set-language">Whisper language</label>
+            <select id="set-language" value={values.whisper_language} onChange={(e) => set("whisper_language", e.target.value)}>
+              <option value="en">English</option>
+              <option value="auto">Let it guess</option>
+            </select>
+            <h3>Automatic slides</h3>
+            <span />
+            <label htmlFor="set-follow-mode">Move slides by</label>
+            <select id="set-follow-mode" value={values.follow_mode} onChange={(e) => set("follow_mode", e.target.value)}>
+              <option value="time">Time (lines and words)</option>
+              <option value="words">The singing (microphone)</option>
+              <option value="both">Time and the singing (waits until a line is sung)</option>
+            </select>
+            <label htmlFor="set-follow">Time for each line (no timing found)</label>
+            <select id="set-follow" value={values.follow_seconds} onChange={(e) => set("follow_seconds", Number(e.target.value))}>
+              <option value={0}>Automatic (by words)</option>
+              {[2, 3, 4, 5, 6, 8, 10].map((n) => <option key={n} value={n}>{n} seconds</option>)}
+            </select>
+            <label htmlFor="set-audd">AudD token (paid, optional)</label>
+            <input id="set-audd" type="text" maxLength={100} autoComplete="off" spellCheck={false} value={values.audd_token ?? ""} onChange={(e) => set("audd_token", e.target.value)} />
+            <label htmlFor="set-ai-provider">AI service</label>
+            <select id="set-ai-provider" value={providers.some((p) => p.id === values.ai_provider) ? values.ai_provider : "gemini"} onChange={(e) => set("ai_provider", e.target.value)}>
+              {providers.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+            <label htmlFor="set-ai-key">AI key</label>
+            <input id="set-ai-key" type="password" maxLength={400} autoComplete="off" spellCheck={false} value={values.ai_key ?? ""} onChange={(e) => set("ai_key", e.target.value)} />
+            <label htmlFor="set-ai-model">AI model (empty is fine)</label>
+            <input id="set-ai-model" type="text" maxLength={80} autoComplete="off" spellCheck={false} value={values.ai_model ?? ""} onChange={(e) => set("ai_model", e.target.value)} />
+            <span />
+            <span>
+              <button
+                id="set-ai-test"
+                type="button"
+                onClick={async () => {
+                  setKeyResult({ ok: true, message: "Testing…" });
+                  setKeyResult(await testKey(values.ai_provider, values.ai_key.trim(), values.ai_model.trim()));
+                }}
+              >
+                Test the key
+              </button>{" "}
+              <span id="set-ai-result" role="status" className={keyResult ? (keyResult.ok ? "ok" : "bad") : ""}>{keyResult?.message}</span>
+            </span>
+            <h3>Gospel library</h3>
+            <span />
+            <span id="gospel-status">
+              {gospel ? (gospel.listed ? `${gospel.saved} of ${gospel.listed} gospel songs saved${progress}` : "Gospel list not found") : "Gospel songs saved"}
+            </span>
+            <span className="inline">
+              <button id="gospel-button" type="button" disabled={!gospel?.listed} onClick={() => void toggleGospel()}>
+                {gospel?.running ? "Stop" : gospel && gospel.saved >= gospel.listed ? "Check again" : "Download lyrics"}
+              </button>
+            </span>
+          </div>
+        )}
+        <p className="help">Saves lyrics on this laptop for search by a line, and for Listen without internet. Needs internet and a few minutes. Use it only if your church is licensed to show these songs.</p>
+        <p className="help">AudD is used only when you press <strong>Ask AudD</strong>.</p>
+        <p className="help">OBS address: <code id="obs-url">{`${location.origin}/display?mode=overlay&transparent=1`}</code></p>
+        <p id="settings-error" className="error" role="alert">{error}</p>
+        <div className="bar">
+          <span className="spacer" />
+          <button type="button" onClick={dialogs.close}>Cancel</button>
+          <button type="submit" className="primary">Save</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
