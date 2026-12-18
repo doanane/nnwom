@@ -1,5 +1,7 @@
 import { Icon, ToolIcon } from "./icons";
 import { useDialogs } from "./dialogState";
+import { useAudio, useFollow, useFinder } from "./audio";
+import { useUi } from "./uiState";
 import { useScheduleFiles } from "./ScheduleFiles";
 import { useOp } from "./store";
 
@@ -22,6 +24,10 @@ export function Toolbar({ projectorOpen, onProjector, onNew, onImport }: { proje
   const op = useOp();
   const dialogs = useDialogs();
   const files = useScheduleFiles();
+  const audio = useAudio();
+  const follow = useFollow();
+  const finder = useFinder();
+  const ui = useUi();
   const live = op.live;
   const canGoLive = Boolean(op.media || op.song?.slides.length);
   const button = (tool: Tool) => (
@@ -33,7 +39,7 @@ export function Toolbar({ projectorOpen, onProjector, onNew, onImport }: { proje
       title={tool.soon ? SOON : tool.title}
       disabled={tool.soon}
       onClick={tool.onClick}
-      className={tool.id === "open-countdown" && live?.countdown_end ? "on" : ""}
+      className={(tool.id === "open-countdown" && live?.countdown_end) || (tool.id === "open-listen" && finder.listening) || (tool.id === "follow" && follow.following) ? "on" : ""}
     >
       <ToolIcon name={tool.tool} />
       <span className="label">{tool.label}</span>
@@ -47,7 +53,7 @@ export function Toolbar({ projectorOpen, onProjector, onNew, onImport }: { proje
   );
   return (
     <header id="toolbar">
-      {LEFT.map((tool) => button(tool.id === "new-song" ? { ...tool, soon: false, onClick: onNew } : tool.id === "import-songs" ? { ...tool, soon: false, onClick: onImport } : tool.id === "save-schedule-button" ? { ...tool, soon: false, onClick: () => void files.saveSchedule() } : tool.id === "open-countdown" ? { ...tool, soon: false, onClick: () => dialogs.open("countdown") } : tool))}
+      {LEFT.map((tool) => button(tool.id === "new-song" ? { ...tool, soon: false, onClick: onNew } : tool.id === "import-songs" ? { ...tool, soon: false, onClick: onImport } : tool.id === "open-finder" ? { ...tool, soon: false, onClick: () => audio.openFinder(document.querySelector<HTMLInputElement>("#search")?.value.trim() ?? "") } : tool.id === "open-listen" ? { ...tool, soon: false, onClick: () => void audio.finder.toggleListening() } : tool.id === "follow" ? { ...tool, soon: false, onClick: () => void audio.follower.toggleFollowing() } : tool.id === "open-live-type" ? { ...tool, soon: false, onClick: () => ui.setLiveType(true) } : tool.id === "save-schedule-button" ? { ...tool, soon: false, onClick: () => void files.saveSchedule() } : tool.id === "open-countdown" ? { ...tool, soon: false, onClick: () => dialogs.open("countdown") } : tool))}
       <span className="divider" />
       <a id="open-stage" className="button" href="/stage" target="nnwom-stage" data-tool="stage" title="Stage screen for singers">
         <ToolIcon name="stage" />
