@@ -7,9 +7,9 @@ export function insertLetter(field: HTMLTextAreaElement | HTMLInputElement, lett
 }
 
 /** One-click ɛ ɔ ŋ buttons that type into the field they are given. */
-export function LetterButtons({ field }: { field: () => HTMLTextAreaElement | null }) {
+export function LetterButtons({ field, id = "editor-letters" }: { field: () => HTMLTextAreaElement | null; id?: string }) {
   return (
-    <div id="editor-letters" className="letters">
+    <div id={id} className="letters">
       {LETTERS.map((letter) => (
         <button
           key={letter}
