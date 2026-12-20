@@ -45,7 +45,8 @@ def create_app(data_dir: Path | None = None, seed_dir: Path | None = None) -> Fa
     # Tests pass their own seed folder and get no catalog.
     catalog = paths.CATALOG if seed_dir is None else None
     backgrounds = paths.BACKGROUNDS if seed_dir is None else None
-    s = Services(data, seed_dir or paths.SEED, paths.MODELS, catalog, backgrounds)
+    library = paths.LIBRARY if seed_dir is None else None
+    s = Services(data, seed_dir or paths.SEED, paths.MODELS, catalog, backgrounds, library)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
