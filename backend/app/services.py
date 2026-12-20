@@ -31,6 +31,7 @@ from app.presentation.media import MediaStore
 from app.presentation.schedule_files import ScheduleFiles
 from app.presentation.setlists import SetlistStore
 from app.presentation.themes import ThemeStore
+from app.updates import UpdateChecker
 
 
 class Services:
@@ -86,6 +87,8 @@ class Services:
         )
         self.whisper = Whisper(models_dir or data_dir / "models")
         self.version = code_version()  # of the code this copy is running
+        # Asked only in the real app, never in tests.
+        self.updates = UpdateChecker() if catalog_file else None
         # The songs that come with the app are added in the background, so the
         # window opens at once even on the first start.
         self._library_file = library_file
