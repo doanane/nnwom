@@ -2,7 +2,8 @@
 
 Sites that run WordPress answer a search at /wp-json/wp/v2/posts; ten of them are
 listed in WORDPRESS below, and African Gospel Lyrics answers through its search
-page. They are asked at the same time, each page read like a person would read
+page; Gospel Ghana (ghospel.org, with many Twi songs) is read from its list of
+titles. They are asked at the same time, each page read like a person would read
 it. Sites that refuse programs (Lyricsify, Genius, Musixmatch, Letras, LyricFind
 answer "403" or an empty page) are not used; a song from them can be brought in
 with Import (an .lrc or .txt file).
@@ -30,6 +31,11 @@ LINE_FOUND = 60
 _NOISE = frozenset("lyrics lyric song songs by ft feat featuring and the".split())
 
 AFRICAN = "https://africangospellyrics.com/"
+GHOSPEL = "https://ghospel.org"  # Akan (Twi) and English songs from Ghana
+_INDEX_FOR = 3600  # seconds the list of Gospel Ghana titles is kept
+_VERSE = re.compile(r'<p class="lines">(.*?)</p>', re.S)
+_HEADING = re.compile(r"<h1[^>]*>(.*?)</h1>", re.S)
+_TRANSLATION = re.compile(r"^\(.*\)$")  # "(We shall sing Ebenezer)" under a Twi line
 # (name, address, only_lyrics, artist_first): WordPress sites; artist_first when
 # their titles read "Singer – Song". Those that mix lyrics with news
 # or downloads keep only the posts that look like lyrics.
@@ -118,6 +124,8 @@ class SiteFinder:
     ) -> None:
         self._fetch = fetch
         self._pause = pause
+        self._index: list[dict] = []
+        self._index_at = 0.0
 
     def search(self, text: str) -> tuple[list[dict], list[str]]:
         """Songs from the sites and what went wrong on the way.
@@ -140,6 +148,7 @@ class SiteFinder:
             for name, address, only, first in WORDPRESS
         ]
         readers.append(("African Gospel Lyrics", lambda: self._african(query)))
+        readers.append(("Gospel Ghana", lambda: self._ghospel(query)))
         found: list[dict] = []
         problems: list[str] = []
         with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as pool:
@@ -216,6 +225,61 @@ class SiteFinder:
                 found.append(
                     self._song("African Gospel Lyrics", heading, lyrics, link)
                 )
+        return found
+
+
+    # ------------------------------------------------------- Gospel Ghana
+
+    def ghospel_titles(self) -> list[dict]:
+        """Every song Gospel Ghana has: {"t": title, "u": address, "c": group}."""
+        if not self._index or time.monotonic() - self._index_at > _INDEX_FOR:
+            rows = json.loads(self._fetch(f"{GHOSPEL}/search-index.json"))
+            self._index = [r for r in rows if isinstance(r, dict) and r.get("t") and r.get("u")]
+            self._index_at = time.monotonic()
+        return self._index
+
+    def ghospel_song(self, item: dict) -> dict | None:
+        """The words of one Gospel Ghana song, or None when the page has none.
+
+        Twi songs print an English line in brackets under each line; those are
+        left out, so the screen shows the words that are sung."""
+        link = urllib.parse.urljoin(GHOSPEL, item["u"])
+        page = self._fetch(link)
+        verses = []
+        for block in _VERSE.findall(page):
+            lines = [
+                line.strip()
+                for line in page_text(block).split("\n")
+                if line.strip() and not _TRANSLATION.match(line.strip())
+            ]
+            if lines:
+                verses.append("\n".join(lines))
+        if not verses:
+            return None
+        heading = _HEADING.search(page)
+        name = page_text(heading.group(1)) if heading else item["t"]
+        # The site writes the Twi letters ɛ and Ɛ with the Greek ε and Ε.
+        words = "\n\n".join(verses).replace("ε", "ɛ").replace("Ε", "Ɛ")
+        song = self._song("Gospel Ghana", name.replace("ε", "ɛ"), words, link)
+        song["title"] = _tidy(item["t"].replace("ε", "ɛ")) or song["title"]
+        return song
+
+    def _ghospel(self, text: str) -> list[dict]:
+        wanted = _wanted(text)
+        if not wanted:
+            return []
+        hits = [
+            item
+            for item in self.ghospel_titles()
+            if wanted <= set(normalize(item["t"]).split())
+        ]
+        found = []
+        for number, item in enumerate(hits[:MAX_PAGES]):
+            if number:
+                self._pause(0.3)
+            song = self.ghospel_song(item)
+            if song:
+                found.append(song)
         return found
 
 
