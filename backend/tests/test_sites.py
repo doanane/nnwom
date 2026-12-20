@@ -37,7 +37,7 @@ def site(pages: dict[str, str]):
                 if isinstance(answer, Exception):
                     raise answer
                 return answer
-        if "/wp-json/" in url:
+        if "/wp-json/" in url or url.endswith("/search-index.json"):
             return "[]"  # a site with nothing for this search
         raise OSError("not found")
 
@@ -140,8 +140,42 @@ def test_a_search_with_a_misspelt_singer_falls_back_to_the_longest_word():
             return "[]"
         if "gospellyricsng.com" in url and "search=onwanwani" in url:
             return posts(("https://gospellyricsng.com/o/", "Onwanwani – Diana Hamilton", LONG_LYRICS))
-        return "[]" if "/wp-json/" in url else "<p>"
+        return "[]" if "/wp-json/" in url or url.endswith(".json") else "<p>"
 
     songs, _ = SiteFinder(fetch=fetch, pause=lambda s: None).search("onwanwani diana")
     assert [s["title"] for s in songs] == ["Onwanwani"]
     assert any("search=onwanwani&" in u for u in asked)
+
+
+GHOSPEL_INDEX = json.dumps([
+    {"t": "Yebeto Ebenezer", "u": "/2016/07/04/yebeto-ebenezer/", "c": "Akan Gospel Songs"},
+    {"t": "Ancient Words", "u": "/2014/08/17/ancient-words-2/", "c": "English Gospel Songs"},
+])
+GHOSPEL_PAGE = (
+    "<h1>Yεbεto Ebenezer lyrics</h1><section class=\"lyrics\"><div class=\"verse\">"
+    "<p class=\"lines\">Yεbεto Ebenezer\n(We shall sing Ebenezer)\nNyame N’adom ara akwa\n"
+    "(Only by the grace of God)</p></div><div class=\"verse\">"
+    "<p class=\"lines\">Kae ade a Onyame ayε ama wo\n(Remember what the Lord has done)\n"
+    "Na fa ndaase ma No\n(And give thanks to Him)</p></div></section>"
+)
+
+
+def test_gospel_ghana_finds_a_twi_title_and_drops_the_english_lines():
+    finder = site({
+        "https://ghospel.org/search-index.json": GHOSPEL_INDEX,
+        "https://ghospel.org/2016": GHOSPEL_PAGE,
+    })
+    songs, problems = finder.search("yebeto ebenezer")
+    assert [s["source"] for s in songs] == ["Gospel Ghana"]
+    song = songs[0]
+    assert song["title"] == "Yebeto Ebenezer"
+    assert song["lyrics"] == (
+        "Yɛbɛto Ebenezer\nNyame N’adom ara akwa\n\nKae ade a Onyame ayɛ ama wo\nNa fa ndaase ma No"
+    )
+    assert problems == []
+
+
+def test_gospel_ghana_stays_quiet_for_other_titles():
+    finder = site({"https://ghospel.org/search-index.json": GHOSPEL_INDEX})
+    assert finder.search("way maker")[0] == []
+
