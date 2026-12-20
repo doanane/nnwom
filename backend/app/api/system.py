@@ -1,10 +1,13 @@
 """Settings, the program's version and the laptop's network addresses."""
 
+import time
+
 import segno
 from fastapi import HTTPException, Request
 from fastapi.responses import Response
 
 from app.api import operator_router
+from app import __version__
 from app.core.models import FollowStatus, SettingsPatch
 from app.core.network import local_addresses
 from app.core.version import code_version
@@ -30,6 +33,47 @@ def patch_settings(body: SettingsPatch, s: ServicesDep):
     s.hub.publish(s.screen_settings())
     s.live.refresh()  # lines per slide or the logo may have changed
     return get_settings(s)
+
+
+LATER = 24 * 3600  # "Remind me later" asks again tomorrow
+
+
+def _offer(s, fresh: bool = False, asked: bool = False) -> dict:
+    """What the update box shows. `show` is true only for a version the church
+    has not skipped and has not asked to be reminded about yet."""
+    if s.updates is None:
+        return {"current": __version__, "latest": __version__, "newer": False, "show": False,
+                "notes": "", "page": "", "file": "", "error": ""}
+    answer = s.updates.check(fresh)
+    show = (
+        answer["newer"]
+        and answer["latest"] != s.settings.get("update_skipped")
+        and time.time() >= s.settings.get("update_remind")
+        and (asked or s.settings.get("check_updates"))
+    )
+    return {**answer, "show": bool(show)}
+
+
+@router.get("/update")
+def update(s: ServicesDep, fresh: bool = False, asked: bool = False):
+    """`asked`: the church pressed "Check for updates", so skipped versions show too."""
+    offer = _offer(s, fresh, asked)
+    if asked and offer["newer"]:
+        offer["show"] = True
+    return offer
+
+
+@router.post("/update/skip")
+def update_skip(s: ServicesDep):
+    if s.updates:
+        s.settings.set("update_skipped", s.updates.check()["latest"])
+    return {"ok": True}
+
+
+@router.post("/update/later")
+def update_later(s: ServicesDep):
+    s.settings.set("update_remind", time.time() + LATER)
+    return {"ok": True}
 
 
 @router.get("/version")
