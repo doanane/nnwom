@@ -162,6 +162,7 @@ GHOSPEL_PAGE = (
 
 def test_gospel_ghana_finds_a_twi_title_and_drops_the_english_lines():
     finder = site({
+        "https://africangospellyrics.com": "<p>",
         "https://ghospel.org/search-index.json": GHOSPEL_INDEX,
         "https://ghospel.org/2016": GHOSPEL_PAGE,
     })
