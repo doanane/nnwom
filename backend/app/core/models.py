@@ -209,6 +209,7 @@ class SettingsPatch(BaseModel):
     listen_mic: str | None = Field(default=None, max_length=200)
     follow_mode: Literal["time", "words", "both"] | None = None
     follow_seconds: int | None = Field(default=None, ge=0, le=30)
+    check_updates: bool | None = None
 
 
 class ThemeData(BaseModel):
