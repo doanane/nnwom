@@ -87,6 +87,11 @@ def prepare(number: str) -> None:
     shutil.copy2(
         ROOT / "data" / "catalog" / "gospel.csv", PREPARED / "catalog" / "gospel.csv"
     )
+    (PREPARED / "library").mkdir()
+    shutil.copy2(
+        ROOT / "data" / "library" / "songs.jsonl.gz",
+        PREPARED / "library" / "songs.jsonl.gz",
+    )
     target = PREPARED / "models" / MODEL.name
     target.mkdir(parents=True)
     for file in MODEL.iterdir():
