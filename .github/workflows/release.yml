@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v1.18.0 and this builds Nnwom for Windows, macOS and
+# Push a tag such as v1.18.1 and this builds Nnwom for Windows, macOS and
 # Linux and attaches the files to a GitHub release with that name.
 on:
   push:
@@ -66,11 +66,13 @@ jobs:
     if: ${{ always() && startsWith(github.ref, 'refs/tags/v') }}
     runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: files
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          body_path: RELEASE_NOTES.md  # what the update box in Nnwom shows
           files: files/*
           fail_on_unmatched_files: true
