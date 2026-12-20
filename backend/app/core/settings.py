@@ -31,6 +31,9 @@ DEFAULTS: dict[str, Any] = {
     "seeded_files": [],  # seed files already imported
     "seeded_media": [],  # built-in backgrounds already added
     "library_version": 0,  # the bundled song list already added
+    "check_updates": True,  # look for a newer Nnwom when it starts
+    "update_skipped": "",  # a version the church chose to skip
+    "update_remind": 0,  # not before this time (seconds), after "Remind me later"
     # Used before themes existed; read once to build the "Classic" theme.
     "font_max": 110,
     "background_color": "#000000",
@@ -39,7 +42,7 @@ DEFAULTS: dict[str, Any] = {
 }
 
 _HIDDEN = frozenset(
-    {"ai_model_found", "library_version", "seeded_files", "seeded_media", "font_max", "background_color", "text_color", "background_image"}
+    {"ai_model_found", "library_version", "update_skipped", "update_remind", "seeded_files", "seeded_media", "font_max", "background_color", "text_color", "background_image"}
 )
 
 # Settings every screen may see. Anything else (the PIN) stays on the laptop.
