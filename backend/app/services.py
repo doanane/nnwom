@@ -1,5 +1,6 @@
 """The app's parts, built once at start-up and shared by every route."""
 
+import logging
 import threading
 from dataclasses import asdict
 from pathlib import Path
@@ -15,6 +16,7 @@ from app.library.catalog import Catalog
 from app.library.messages import BLANK, apply_design
 from app.library.parser import build_slides, export_song, resolve_order
 from app.library.search import SearchEngine
+from app.library.bundled import import_library
 from app.library.songs import SongStore, import_seed_files
 from app.library.timing import TimingStore
 from app.listening.gospel import GospelDownload
@@ -39,6 +41,7 @@ class Services:
         models_dir: Path | None = None,
         catalog_file: Path | None = None,
         backgrounds_dir: Path | None = None,
+        library_file: Path | None = None,
     ) -> None:
         self.data_dir = data_dir
         self.db = Database(data_dir / "nnwom.db")
@@ -83,6 +86,18 @@ class Services:
         )
         self.whisper = Whisper(models_dir or data_dir / "models")
         self.version = code_version()  # of the code this copy is running
+        # The songs that come with the app are added in the background, so the
+        # window opens at once even on the first start.
+        self._library_file = library_file
+        threading.Thread(target=self._add_bundled_songs, daemon=True).start()
+
+    def _add_bundled_songs(self) -> None:
+        publish = lambda: self.hub.publish({"type": "songs"})
+        try:
+            if import_library(self.songs, self.settings, self._library_file, publish):
+                publish()
+        except Exception:  # the songs are a bonus; never stop the app for them
+            logging.getLogger(__name__).exception("Could not add the bundled songs")
 
     def screen_settings(self) -> dict:
         logo = self.media.find(self.settings.get("logo_media"))
