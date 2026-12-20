@@ -56,7 +56,7 @@ class GospelDownload:
             "running": self.running,
             "listed": listed,
             "saved": saved,
-            "missed": len(self._missed()),
+            "missed": sum(1 for m in self._missed() if not m.startswith("ghospel|")),
         }
 
     @property
