@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.18.0";
-export const SHA256 = "4594dab8fcd7122af9223eb938f6a3f2d2bea26be5d56256d9dc4d4a11c4896e";
+export const VERSION = "1.18.1";
+export const SHA256 = "c633f4c1255cdc9bdcfec81ad97201e7b45f4cbdc8bfbf193fe574f436cc53ff";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
@@ -27,6 +27,27 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.18.1",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "968 gospel songs come with Nnwom, so a new laptop starts with a full library.",
+          "Searching a title also looks in Gospel Ghana, so Twi (Akan) songs are found with their Twi words.",
+          "A new Settings window: sections on the left, and Save and Cancel always in view. Boxes can be dragged by their title.",
+          "When a newer Nnwom is out, a box offers Install Update, Remind Me Later or Skip This Version.",
+        ],
+      },
+      {
+        title: "Fixed",
+        items: [
+          "Download lyrics shows how far it has got and how many songs it added, and also downloads the Gospel Ghana songs.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.18.0",
     when: "December 2026",
