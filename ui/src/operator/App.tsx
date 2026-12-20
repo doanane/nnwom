@@ -7,6 +7,7 @@ import { MessageEditor } from "./MessageEditor";
 import { ScheduleFilesProvider, useScheduleFiles } from "./ScheduleFiles";
 import { Tour } from "./Tour";
 import { SettingsDialog } from "./SettingsDialog";
+import { UpdatesProvider } from "./Updates";
 import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
 import { ThemeEditor } from "./ThemeEditor";
@@ -101,9 +102,11 @@ export function App() {
           <ScheduleFilesProvider>
           <LayoutProvider>
             <DialogProvider>
+              <UpdatesProvider>
               <AudioProvider>
                 <Screen />
               </AudioProvider>
+              </UpdatesProvider>
             </DialogProvider>
           </LayoutProvider>
           </ScheduleFilesProvider>
