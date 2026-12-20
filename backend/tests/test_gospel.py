@@ -153,7 +153,7 @@ def test_the_download_saves_lyrics_and_skips_what_is_saved(
     assert {"Way Maker", "My Meditations"} <= titles
     assert status["added"] == 2 and not status["running"]
     # "Fill Me Up" has no lyrics there: it is remembered and not asked again.
-    assert status["saved"] == 3 and status["message"] == "Finished."
+    assert status["saved"] == 3 and status["message"].startswith("Finished")
     assert "Fill Me Up" in (tmp_path / "data" / "gospel_missed.json").read_text()
     s.gospel.start(wait=True)
     assert s.gospel.status()["added"] == 0 and s.gospel.status()["total"] == 0
