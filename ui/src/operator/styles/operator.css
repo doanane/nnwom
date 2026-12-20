@@ -6,6 +6,7 @@
 @import "./panels.css";
 @import "./library.css";
 @import "./dialogs.css";
+@import "./settings.css";
 @import "./responsive.css";
 
 html.op-page,
