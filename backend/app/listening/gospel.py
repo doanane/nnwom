@@ -1,9 +1,10 @@
-"""Fill the library with the lyrics of the catalog's gospel songs.
+"""Fill the library with the lyrics of gospel songs.
 
-The lyrics come from the free LRCLIB service, one song at a time, and are saved
-on this laptop. After that, searching by a line of a song and listening work
-with no internet, over every song that was found. Songs can be stopped and
-resumed: those already saved, or already tried without luck, are skipped.
+First the catalog's songs, from the free LRCLIB service; then the songs of
+Gospel Ghana (ghospel.org, with many Twi songs). One song at a time, saved on
+this laptop. After that, searching by a line of a song and listening work with
+no internet, over every song that was found. Songs can be stopped and resumed:
+those already saved, or already tried without luck, are skipped.
 """
 
 import json
@@ -44,7 +45,7 @@ class GospelDownload:
         self._pause = pause
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self._state = {"done": 0, "total": 0, "added": 0, "message": ""}
+        self._state = {"done": 0, "total": 0, "added": 0, "message": "", "step": ""}
 
     def status(self) -> dict:
         have = self._have()
@@ -55,6 +56,7 @@ class GospelDownload:
             "running": self.running,
             "listed": listed,
             "saved": saved,
+            "missed": len(self._missed()),
         }
 
     @property
@@ -65,7 +67,7 @@ class GospelDownload:
         if self.running or not self._catalog:
             return
         self._stop.clear()
-        self._state = {"done": 0, "total": 0, "added": 0, "message": ""}
+        self._state = {"done": 0, "total": 0, "added": 0, "message": "", "step": ""}
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
         if wait:
@@ -89,6 +91,21 @@ class GospelDownload:
         except (OSError, ValueError):
             return set()
 
+    def _ghospel_todo(self, have: set[str], missed: set[str]) -> list[dict]:
+        """Songs of Gospel Ghana that this laptop does not have yet."""
+        sites = getattr(self._online, "_sites", None)
+        if not sites or not hasattr(sites, "ghospel_titles"):
+            return []
+        try:
+            titles = sites.ghospel_titles()
+        except (OSError, ValueError):
+            return []  # no internet: the first step says so
+        return [
+            item
+            for item in titles
+            if compact(item["t"]) not in have and f"ghospel|{item['u']}" not in missed
+        ]
+
     def _run(self) -> None:
         have, missed = self._have(), self._missed()
         todo = [
@@ -96,35 +113,88 @@ class GospelDownload:
             for e in self._catalog.entries
             if not self._is_saved(e, have) and f"{e.title}|{e.artist}" not in missed
         ]
-        self._state["total"] = len(todo)
+        more = self._ghospel_todo(have, missed)
+        self._state["total"] = len(todo) + len(more)
+        ended = self._run_catalog(todo, missed) or self._run_ghospel(more, missed)
+        if not ended:
+            added = self._state["added"]
+            self._state["message"] = (
+                "Finished. " + (f"{added} songs added." if added else "Nothing new to add.")
+            )
+        self._remember(missed)
+        self._hub.publish({"type": "songs"})
+
+    def _tick(self, missed: set[str], found: bool) -> None:
+        self._state["done"] += 1
+        if found:
+            self._state["added"] += 1
+            if self._state["added"] % 20 == 0:
+                self._hub.publish({"type": "songs"})
+        if self._state["done"] % 25 == 0:
+            self._remember(missed)
+        time.sleep(self._pause)
+
+    def _stopped(self) -> bool:
+        if self._stop.is_set():
+            self._state["message"] = "Stopped. Start again to carry on."
+        return self._stop.is_set()
+
+    def _run_catalog(self, todo: list, missed: set[str]) -> bool:
+        """Songs of the catalog, from LRCLIB. True if it ended early."""
         failures = 0
+        self._state["step"] = "Catalog songs"
         for entry in todo:
-            if self._stop.is_set():
-                self._state["message"] = "Stopped. Start again to carry on."
-                break
+            if self._stopped():
+                return True
             try:
                 found = self._online.lookup(entry)
             except OnlineError as error:
                 failures += 1
                 if failures >= GIVE_UP_AFTER:
                     self._state["message"] = str(error)
-                    break
+                    return True
                 continue
             failures = 0
-            self._state["done"] += 1
-            if not found or not self._save(entry, found[0]):
+            saved = bool(found) and self._save(entry, found[0])
+            if not saved:
                 missed.add(f"{entry.title}|{entry.artist}")
-            else:
-                self._state["added"] += 1
-                if self._state["added"] % 20 == 0:
-                    self._hub.publish({"type": "songs"})
-            if self._state["done"] % 25 == 0:
-                self._remember(missed)
-            time.sleep(self._pause)
-        else:
-            self._state["message"] = "Finished."
-        self._remember(missed)
-        self._hub.publish({"type": "songs"})
+            self._tick(missed, saved)
+        return False
+
+    def _run_ghospel(self, items: list[dict], missed: set[str]) -> bool:
+        """Songs of Gospel Ghana. True if it ended early."""
+        failures = 0
+        self._state["step"] = "Gospel Ghana songs"
+        sites = getattr(self._online, "_sites", None)
+        for item in items:
+            if self._stopped():
+                return True
+            try:
+                found = sites.ghospel_song(item)
+            except (OSError, ValueError) as error:
+                failures += 1
+                if failures >= GIVE_UP_AFTER:
+                    self._state["message"] = f"Gospel Ghana: {error}"
+                    return True
+                continue
+            failures = 0
+            saved = bool(found) and self._save_site(found)
+            if not saved:
+                missed.add(f"ghospel|{item['u']}")
+            self._tick(missed, saved)
+        return False
+
+    def _save_site(self, found: dict) -> bool:
+        lyrics = found["lyrics"]
+        if sum(1 for line in lyrics.splitlines() if line.strip()) < MIN_LINES:
+            return False
+        song = song_from_lyrics(
+            found["title"], found.get("artist") or "", lyrics, "Gospel Ghana (ghospel.org)"
+        )
+        if not song.sections or self._songs.find_copy(song):
+            return False
+        self._songs.create(song)
+        return True
 
     def _save(self, entry, found: dict) -> bool:
         lyrics = found["lyrics"]
