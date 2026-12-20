@@ -1,7 +1,7 @@
 """Fill the library with the lyrics of gospel songs.
 
-First the catalog's songs, from the free LRCLIB service; then the songs of
-Gospel Ghana (ghospel.org, with many Twi songs). One song at a time, saved on
+First the songs of Gospel Ghana (ghospel.org, with many Twi songs), which is
+quick; then the catalog's songs, from the free LRCLIB service. One song at a time, saved on
 this laptop. After that, searching by a line of a song and listening work with
 no internet, over every song that was found. Songs can be stopped and resumed:
 those already saved, or already tried without luck, are skipped.
@@ -115,7 +115,7 @@ class GospelDownload:
         ]
         more = self._ghospel_todo(have, missed)
         self._state["total"] = len(todo) + len(more)
-        ended = self._run_catalog(todo, missed) or self._run_ghospel(more, missed)
+        ended = self._run_ghospel(more, missed) or self._run_catalog(todo, missed)
         if not ended:
             added = self._state["added"]
             self._state["message"] = (
