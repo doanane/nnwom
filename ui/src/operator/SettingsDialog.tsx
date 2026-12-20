@@ -40,6 +40,12 @@ type Gospel = {
   message?: string;
 };
 
+const KEYS: (keyof Values)[] = [
+  "lines_per_slide", "font_min", "same_size", "highlight_words", "highlight_color", "auto_save_online", "three_as_e",
+  "logo_media", "church_name", "listen_engine", "whisper_language", "follow_mode", "follow_seconds", "audd_token",
+  "ai_provider", "ai_key", "ai_model", "check_updates",
+];
+
 const SECTIONS = [
   { id: "general", label: "General", icon: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M13 4v4M9 10v4M17 16v4" },
   { id: "slides", label: "Slides", icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
@@ -105,8 +111,10 @@ export function SettingsDialog() {
     event.preventDefault();
     if (!values) return;
     try {
+      // Only what this window shows: the server also sends other things (the logo address...) that it refuses back.
+      const shown = Object.fromEntries(KEYS.map((key) => [key, values[key]]));
       await api("PATCH", "/settings", {
-        ...values,
+        ...shown,
         lines_per_slide: Number(values.lines_per_slide),
         font_min: Number(values.font_min),
         follow_seconds: Number(values.follow_seconds),
