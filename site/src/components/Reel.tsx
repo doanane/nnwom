@@ -39,7 +39,7 @@ export function Reel() {
         const d = k - at;
         c.style.setProperty("--d", d.toFixed(3));
         c.style.setProperty("--dim", Math.min(0.8, Math.max(0, d) * 0.3).toFixed(3));
-        c.style.opacity = (d < 0 ? Math.max(0, 1 + d * 3) : 1).toFixed(3);
+        c.style.opacity = (d < 0 ? Math.max(0, 1 + d * 6) : 1).toFixed(3);
         c.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
         c.dataset.now = String(Math.abs(d) < 0.5);
       });
@@ -55,7 +55,7 @@ export function Reel() {
 
   const pinned = !still;
   return (
-    <section ref={wrap} id="follow" aria-label="How the slides follow the song" className={`border-y border-rule bg-paper-2 ${pinned ? "h-[320vh] max-lg:h-[260vh]" : "py-24"}`}>
+    <section ref={wrap} id="follow" aria-label="How the slides follow the song" className={`border-y border-rule bg-paper-2 ${pinned ? "h-[240vh] max-lg:h-[200vh]" : "py-24"}`}>
       <div className={`wrap grid items-center gap-8 lg:grid-cols-[5fr_7fr] ${pinned ? "sticky top-[72px] min-h-[calc(100svh-72px)] max-lg:content-center max-lg:gap-10" : ""}`}>
         <div>
           <h2 className="max-w-[30ch] text-section">Slides that follow the song.</h2>
@@ -74,10 +74,10 @@ export function Reel() {
               key={k}
               ref={(el) => { cards.current[k] = el; }}
               style={{ "--d": k } as CSSProperties}
-              className={`${pinned ? "card3d absolute left-[6%] top-1/2 w-[74%]" : "w-full"} aspect-video grid place-content-center rounded-[20px] border border-rule bg-paper-2 p-[6%] text-center font-display text-[clamp(0.95rem,1.65vw,1.6rem)] leading-[1.22] text-ink shadow-card data-[now=true]:border-[color-mix(in_oklab,var(--color-accent)_55%,transparent)] data-[now=true]:bg-heat-0 data-[now=true]:shadow-[var(--shadow-card),0_0_90px_-20px_color-mix(in_oklab,var(--color-accent)_65%,transparent)]`}
+              className={`${pinned ? "card3d absolute left-[6%] top-1/2 w-[74%]" : "w-full"} aspect-video grid place-content-center rounded-[20px] border border-rule bg-heat-0 p-[6%] text-center font-display text-[clamp(0.95rem,1.65vw,1.6rem)] leading-[1.22] text-[oklch(94%_0.02_80)] shadow-card data-[now=true]:border-[color-mix(in_oklab,var(--color-accent)_55%,transparent)] data-[now=true]:shadow-[var(--shadow-card),0_0_90px_-20px_color-mix(in_oklab,var(--color-accent)_65%,transparent)]`}
             >
               {lines.map((l) => <span key={l} className="block">{l}</span>)}
-              <small className="absolute bottom-3.5 left-5 font-sans text-xs text-muted">Slide {k + 1}</small>
+              <small className="absolute bottom-3.5 left-5 font-sans text-xs text-[oklch(72%_0.03_60)]">Slide {k + 1}</small>
             </div>
           ))}
         </div>
