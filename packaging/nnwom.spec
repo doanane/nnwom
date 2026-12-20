@@ -15,6 +15,7 @@ datas = [
     (str(PREPARED / "seed"), "seed"),
     (str(PREPARED / "backgrounds"), "backgrounds"),
     (str(PREPARED / "catalog"), "catalog"),
+    (str(PREPARED / "library"), "library"),
     (str(PREPARED / "models"), "models"),
 ]
 binaries = []
