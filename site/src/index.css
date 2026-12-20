@@ -98,7 +98,7 @@
 .sheen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 38%, color-mix(in oklab, var(--color-ink) 9%, transparent) 50%, transparent 62%); transform: translateX(-120%); animation: sheen 9s var(--ease-in-out) 2s infinite; }
 
 /* The reel */
-.card3d { transform-origin: 20% 60%; transform: translateY(-50%) translate3d(calc(var(--d, 0) * 9%), calc(var(--d, 0) * -22%), calc(var(--d, 0) * -230px)) rotateY(-16deg) rotateX(7deg); }
+.card3d { transform-origin: 20% 60%; transform: translateY(-50%) translate3d(calc(var(--d, 0) * 8%), calc(var(--d, 0) * -18%), calc(var(--d, 0) * -170px)) rotateY(-9deg) rotateX(4deg); }
 .card3d::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-paper); opacity: var(--dim, 0); pointer-events: none; }
 
 /* Reveal on scroll */
