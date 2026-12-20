@@ -58,7 +58,7 @@ export default function DownloadPage() {
           <div aria-hidden="true" className="absolute -bottom-[60%] -right-[10%] -z-10 h-[140%] w-3/5 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--color-heat-3)_38%,transparent),transparent)]" />
           <div>
             <h2 className="text-section">Version {VERSION}</h2>
-            <p className="mt-4 max-w-[52ch] text-lead">Find a song, filter by date added and send songs to a sister church.</p>
+            <p className="mt-4 max-w-[52ch] text-lead">968 gospel songs included, Twi songs in search, and a new Settings window.</p>
             <div className="mt-10 flex flex-wrap gap-3">
               <Button href={fileUrl(first.file)}><DownloadIcon />Download for {first.label}</Button>
               <Button variant="ghost" onClick={() => document.getElementById("releases")?.scrollIntoView({ behavior: "smooth" })}>What is new</Button>
