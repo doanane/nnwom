@@ -270,7 +270,11 @@ slide ends it.
 
 ### The gospel library
 
-Nnwom comes with a list of 1,284 gospel songs and their singers (no lyrics).
+About 970 gospel songs **come with Nnwom**: a new laptop has them the first time it
+starts (it takes a minute or two in the background). Songs you already have are
+left alone, and a song you delete does not come back.
+
+Nnwom also comes with a list of 1,284 gospel songs and their singers (no lyrics).
 It is used so that:
 
 - **a spelling mistake** in a title or a singer's name still finds the song;
@@ -278,11 +282,16 @@ It is used so that:
   words is never offered. A singer whose songs you have saved counts as gospel too;
 - Listen can pick a title out of the singing.
 
-**Settings > Gospel library > Download lyrics** saves the lyrics of those songs on
-the laptop (about 15 minutes, internet needed, you can stop and carry on later;
-about nine in ten are found). After that, **a line of any of them finds the song**,
+**Settings > Song library > Download lyrics** saves the lyrics of those songs on
+the laptop, and the Twi and English songs of **Gospel Ghana** (ghospel.org). It
+takes a while, needs internet, and shows how far it has got; you can stop and carry
+on later. Some songs have no lyrics online, and Nnwom says how many. After that, **a line of any of them finds the song**,
 and Listen compares the singing with all of them, with no internet. Do this once,
 before the service. Use it only if your church is licensed to show these songs.
+
+When you search by a title, Nnwom also looks in Gospel Ghana, so **Akan (Twi)
+songs** are found with their Twi words. The English lines printed under them on that
+site are left out.
 
 ### Search
 
@@ -498,7 +507,9 @@ from the Start menu: **Nnwom songs and backups**, then the `data` folder.
 - **Back up:** close Nnwom, then copy the `data` folder to a USB drive.
 - **Move to another computer:** install Nnwom there, open and close it once,
   then replace its `data` folder with yours.
-- **Update:** run the newer Setup file. Your songs are kept, and a copy of the
+- **Update:** when a newer Nnwom is out, a box offers **Install Update**, **Remind Me
+  Later** or **Skip This Version**. Install Update downloads the Setup file; close Nnwom and
+  run it. Your songs are kept, and a copy of the
   database is saved in `data\backups` before it changes.
 - **Remove:** Windows **Settings > Apps > Nnwom > Uninstall**. The songs folder
   stays.
@@ -519,7 +530,9 @@ Goes to the internet only when you use these:
 - **Search by a line:** the line typed, to DuckDuckGo (to learn which song it is
   from), then the song's name to lrclib.net. No account.
 - **Download lyrics:** the titles and singers in the gospel list, one at a time,
-  to lrclib.net.
+  to lrclib.net, and the Gospel Ghana song pages from ghospel.org.
+- **Updates:** Nnwom asks GitHub which version is the newest (nothing about the church
+  is sent). Turn it off in **Settings > Updates**.
 - **AI Assistant:** what is typed in that tab, and the last few answers, to the AI
   service chosen in Settings (OpenAI, Google, Anthropic, Groq or OpenRouter).
 - **Listen:** words heard, to the same services. With Chrome speech the sound
