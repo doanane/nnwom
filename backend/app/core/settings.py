@@ -30,6 +30,7 @@ DEFAULTS: dict[str, Any] = {
     "listen_mic": "",  # a microphone's name; "" is the one Windows uses
     "seeded_files": [],  # seed files already imported
     "seeded_media": [],  # built-in backgrounds already added
+    "library_version": 0,  # the bundled song list already added
     # Used before themes existed; read once to build the "Classic" theme.
     "font_max": 110,
     "background_color": "#000000",
@@ -38,7 +39,7 @@ DEFAULTS: dict[str, Any] = {
 }
 
 _HIDDEN = frozenset(
-    {"ai_model_found", "seeded_files", "seeded_media", "font_max", "background_color", "text_color", "background_image"}
+    {"ai_model_found", "library_version", "seeded_files", "seeded_media", "font_max", "background_color", "text_color", "background_image"}
 )
 
 # Settings every screen may see. Anything else (the PIN) stays on the laptop.
