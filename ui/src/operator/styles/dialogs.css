@@ -1,6 +1,7 @@
 /* ---------------------------------------------------------------- dialogs */
 
 dialog {
+  margin: auto; /* the page's reset removes the centring a box has by itself */
   width: min(760px, 94vw);
   max-height: 92vh;
   padding: 16px;
