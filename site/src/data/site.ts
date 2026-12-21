@@ -1,5 +1,5 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.18.3";
+export const VERSION = "1.18.4";
 export const SHA256 = "7b704f1a0daefd1ff8146ae9414943f7538695ed4f161d82819fef0811bca20d";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
@@ -27,6 +27,18 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.18.4",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "A much smaller download. The speech model for offline listening is fetched once from Settings > Listening, with a progress bar. Everything else is still included.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.18.3",
     when: "December 2026",
