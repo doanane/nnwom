@@ -189,7 +189,7 @@ export function ThemeEditor({ open, theme, onClose }: { open: boolean; theme: Th
                   <option key={m.id} value={m.id}>{`${m.kind === "video" ? "Video" : "Picture"}: ${m.name}`}</option>
                 ))}
               </select>
-              <button id="th-upload" type="button" onClick={upload}>Upload…</button>
+              <button id="th-upload" type="button" onClick={upload}>Choose file…</button>
             </div>
             <label htmlFor="th-dim">Darken background</label>
             <input id="th-dim" type="range" min={0} max={90} value={form.dim} onChange={(e) => set("dim", Number(e.target.value))} />
