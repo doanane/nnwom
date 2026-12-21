@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } fro
 import { api } from "./api";
 import { dragProps, useDropZone } from "./dnd";
 import { Icon, kindIcon } from "./icons";
+import { useMediaActions } from "./mediaActions";
 import { useMenu, type MenuItem } from "./Menu";
 import { EmptyState } from "./SlideRows";
 import { useSongDetails } from "./songCache";
@@ -85,6 +86,7 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
   const op = useOp();
   const { openMenu } = useMenu();
   const { attempt } = useToast();
+  const media = useMediaActions();
   const { setlist } = op;
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [marked, setMarked] = useState<{ id: string; at: "before" | "after" | "on" } | null>(null);
@@ -184,6 +186,16 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
     return at + (after ? 1 : 0);
   };
 
+  /** The song row the pointer is in the middle of, where a dropped picture becomes its background. */
+  const songUnder = (event: DragEvent) => {
+    const row = (event.target as Element).closest?.<HTMLElement>("#setlist-items .item");
+    if (!row || !setlist) return null;
+    const box = row.getBoundingClientRect();
+    const middle = event.clientY > box.top + box.height * 0.25 && event.clientY < box.bottom - box.height * 0.25;
+    const item = setlist.items.find((i) => i.id === row.dataset.id);
+    return middle && item?.kind === "song" ? item : null;
+  };
+
   const move = (itemId: string, index: number | null) => {
     if (!setlist) return;
     const ids = setlist.items.map((item) => item.id);
@@ -201,12 +213,22 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
     {
       item: ["Move here", (id, event) => move(id, indexAt(event))],
       song: ["Add to schedule", (id, event) => void op.schedule([{ song_id: id }], indexAt(event))],
-      media: ["Add to schedule", (id, event) => void op.schedule([{ media_id: id }], indexAt(event))],
+      media: [
+        "Add to schedule",
+        (id, event) => {
+          // Dropped in the middle of a song: the picture or video becomes that song's background.
+          const song = songUnder(event);
+          const found = media.find(id);
+          if (song && found) void Promise.resolve(media.setBackground(found, song.song_id!)).then(() => op.bumpSongs());
+          else void op.schedule([{ media_id: id }], indexAt(event));
+        },
+      ],
     },
     {
-      over: (event) => {
+      over: (event, kind) => {
         const { row, after } = place(event);
-        setMarked(row ? { id: row.dataset.id!, at: after ? "after" : "before" } : null);
+        if (kind === "media" && songUnder(event)) setMarked({ id: row!.dataset.id!, at: "on" });
+        else setMarked(row ? { id: row.dataset.id!, at: after ? "after" : "before" } : null);
       },
       leave: () => setMarked(null),
     },
