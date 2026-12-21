@@ -212,6 +212,20 @@ def listen_engines(s: ServicesDep):
     }
 
 
+@router.get("/listen/model")
+def listen_model(s: ServicesDep):
+    """The offline speech model: here, or how far its download has got."""
+    return s.whisper.status()
+
+
+@router.post("/listen/model/download")
+def listen_model_download(s: ServicesDep):
+    if not s.whisper.can_download():
+        raise HTTPException(409, "Offline listening is not part of this copy of Nnwom.")
+    s.whisper.download()
+    return s.whisper.status()
+
+
 @router.post("/listen/transcribe")
 async def transcribe(request: Request, s: ServicesDep):
     """Words heard in a clip, using Whisper on this laptop."""
