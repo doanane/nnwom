@@ -13,7 +13,7 @@ const STEPS = [
   { icon: "timer", title: "Slides that move by themselves", lines: ["Press Auto when the song starts.", "−5s, +5s and Sync keep it in line.", "You can always press Next yourself."] },
   { icon: "edit", title: "Presentations for the sermon", lines: ["Choose a template in the Presentations tab.", "Add text boxes, shapes, pictures or a video.", "Prayer points are ready to use."] },
   { icon: "phone", title: "Your phone is a remote", lines: ["Click Remote, scan the code, type the PIN.", "Tap any slide to jump to it, like PowerPoint.", "See the schedule and start Auto from the phone."] },
-  { icon: "check", title: "Before service", lines: ["Settings > Gospel library > Download lyrics, once.", "Windows key + P, then Extend, for the projector.", "Help > Quick tour shows this again."] },
+  { icon: "check", title: "Before service", lines: ["Settings > Song library > Download lyrics, and Listening > Download, once.", "Windows key + P, then Extend, for the projector.", "Help > Quick tour shows this again."] },
 ];
 
 /** The welcome screen and quick tour: cards that turn in 3D. It opens by itself the first time Nnwom is used on a laptop. */
