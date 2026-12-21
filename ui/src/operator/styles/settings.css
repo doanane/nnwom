@@ -81,9 +81,37 @@ dialog.settings-window[open] {
   font-size: 13.5px;
 }
 
-.side button svg {
+/* The icon sits on a small coloured tile, as in ProPresenter's list. */
+.tile {
+  display: grid;
   flex: none;
-  color: var(--muted);
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.tile.grey { background: #6d6d70; }
+.tile.red { background: #d9503f; }
+.tile.orange { background: #d9772f; }
+.tile.blue { background: #3a6fd1; }
+.tile.indigo { background: #5b5bd6; }
+.tile.teal { background: #2f9b8a; }
+.tile.green { background: #3b9a52; }
+.tile.purple { background: #9051cf; }
+
+.side button.gap {
+  margin-top: 14px;
+}
+
+.side-search {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.side .help {
+  margin: 8px 10px;
 }
 
 .side button:hover:not(:disabled) {
@@ -92,10 +120,6 @@ dialog.settings-window[open] {
 
 .side button.on {
   background: var(--select);
-  color: #fff;
-}
-
-.side button.on svg {
   color: #fff;
 }
 
