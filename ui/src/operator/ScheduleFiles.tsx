@@ -43,6 +43,9 @@ export function ScheduleFilesProvider({ children }: { children: ReactNode }) {
   const stayAsked = useRef(false);
 
   const setlistId = () => op.setlist?.id ?? null;
+  // "Save the schedule automatically" in Settings. Read through a ref so the window's close events see the latest.
+  const autoOn = useRef(true);
+  autoOn.current = op.settings?.auto_save_schedule !== false;
   const markSaved = () => {
     op.dirty.current = false;
   };
@@ -92,14 +95,25 @@ export function ScheduleFilesProvider({ children }: { children: ReactNode }) {
     [op.setlist?.id, op.dirty, toast, attempt],
   );
 
+  /** Copy the schedule to Nnwom's folder by itself. The server writes nothing when the switch is off. */
+  const autoSave = useCallback(async (id: string) => {
+    const result = await api<{ saved: boolean }>("POST", `/setlists/${id}/save?auto=true`).catch(() => null);
+    return result?.saved === true;
+  }, []);
+
   const guardSchedule = useCallback(async () => {
     if (!op.dirty.current) return true;
+    // With automatic saving on there is nothing to ask: it is saved now.
+    if (autoOn.current && op.setlist?.id && (await autoSave(op.setlist.id))) {
+      op.dirty.current = false;
+      return true;
+    }
     const reply = await askSave();
     if (reply === "cancel") return false;
     if (reply === "yes" && !(await saveSchedule())) return false;
     op.dirty.current = false; // "No": the changes are left behind
     return true;
-  }, [op.dirty, askSave, saveSchedule]);
+  }, [op.dirty, op.setlist?.id, askSave, saveSchedule, autoSave]);
 
   const closeApp = useCallback(async () => {
     leaving.current = true;
@@ -172,14 +186,25 @@ export function ScheduleFilesProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Automatic saving: a moment after the schedule changes, and never when it is switched off.
+  useEffect(() => {
+    const id = op.setlist?.id;
+    if (!id || !op.dirty.current || !autoOn.current) return;
+    const timer = window.setTimeout(async () => {
+      if (autoOn.current && (await autoSave(id)) && op.setlist?.id === id) op.dirty.current = false;
+    }, 2000);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [op.setlist, op.settings?.auto_save_schedule]);
+
   // The window was closed with the close button: keep a copy in Nnwom's folder so nothing is lost.
   useEffect(() => {
     const keepCopy = () => {
       const id = setlistId();
-      if (!leaving.current && id && op.dirty.current) navigator.sendBeacon(`/api/setlists/${id}/save`);
+      if (!leaving.current && id && op.dirty.current) navigator.sendBeacon(`/api/setlists/${id}/save?auto=true`);
     };
     const warn = (event: BeforeUnloadEvent) => {
-      if (leaving.current || !op.dirty.current) return;
+      if (leaving.current || !op.dirty.current || autoOn.current) return; // automatic saving keeps a copy on its own
       // The browser asks "Leave site?" itself. If the answer is to stay, ours follows.
       event.preventDefault();
       event.returnValue = "";
