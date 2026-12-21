@@ -52,9 +52,15 @@ def delete_setlist(setlist_id: str, s: ServicesDep):
 
 
 @router.post("/setlists/{setlist_id}/save")
-def save_setlist(setlist_id: str, s: ServicesDep):
-    """Write this schedule to a file in the app's data folder."""
-    return s.schedule_files.save(setlist_id)
+def save_setlist(setlist_id: str, s: ServicesDep, auto: bool = False):
+    """Write this schedule to a file in the app's data folder.
+
+    `auto` is the app saving by itself (after a change, or when the window closes).
+    With "Save the schedule automatically" off in Settings, that never writes anything.
+    """
+    if auto and not s.settings.get("auto_save_schedule"):
+        return {"saved": False}
+    return {**s.schedule_files.save(setlist_id), "saved": True}
 
 
 @router.get("/setlists/{setlist_id}/export")
