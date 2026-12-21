@@ -85,7 +85,7 @@ class Services:
         self.gospel = GospelDownload(
             self.catalog, self.online, self.songs, self.hub, data_dir, self.timing
         )
-        self.whisper = Whisper(models_dir or data_dir / "models")
+        self.whisper = Whisper(data_dir / "models", bundled=models_dir)
         self.version = code_version()  # of the code this copy is running
         # Asked only in the real app, never in tests.
         self.updates = UpdateChecker() if catalog_file else None
