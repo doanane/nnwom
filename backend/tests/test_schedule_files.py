@@ -158,3 +158,23 @@ def test_a_schedule_is_a_nnwom_file_that_can_be_exported_and_imported(client, tm
     (tmp_path / "notes.txt").write_text("x", "utf-8")
     assert client.post("/api/schedule-files/open-path", json={"path": str(tmp_path / "notes.txt")}).status_code == 422
     assert client.post("/api/schedule-files/open-path", json={"path": str(tmp_path / "missing.nnwom")}).status_code == 422
+
+
+def test_automatic_saving_follows_the_setting(client, data_dir):
+    made = make_schedule(client, [add_song(client)])
+    url = f"/api/setlists/{made['id']}/save?auto=true"
+    folder = data_dir / "schedules"
+
+    assert client.get("/api/settings").json()["auto_save_schedule"] is True
+    assert client.post(url).json()["saved"] is True
+    assert len(list(folder.glob("*.nnwom"))) == 1
+
+    for file in folder.glob("*.nnwom"):
+        file.unlink()
+    assert client.patch("/api/settings", json={"auto_save_schedule": False}).status_code == 200
+    assert client.post(url).json() == {"saved": False}
+    assert not list(folder.glob("*.nnwom"))  # off means nothing is written by itself
+
+    # Pressing Save is the operator's own choice, so it still works.
+    assert client.post(f"/api/setlists/{made['id']}/save").json()["saved"] is True
+    assert len(list(folder.glob("*.nnwom"))) == 1
