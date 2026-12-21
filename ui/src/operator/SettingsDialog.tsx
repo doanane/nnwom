@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "./api";
 import { Dialog } from "./Dialog";
+import { useImporting } from "./importing";
 import { useDialogs } from "./dialogState";
 import { testKey, useProviders } from "./providers";
 import { useOp } from "./store";
@@ -155,15 +156,21 @@ export function SettingsDialog() {
     }
   };
 
+  // Searching shows every setting whose name or help matches, from all the pages.
   const needle = find.trim().toLowerCase();
-  const shownSections = SECTIONS.filter((s) => !needle || `${s.label} ${s.words}`.toLowerCase().includes(needle));
-  // Searching shows the first page that matches.
-  useEffect(() => {
-    if (shownSections.length && !shownSections.some((s) => s.id === section)) setSection(shownSections[0].id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [find]);
+  const shownSections = SECTIONS;
+  const importing = useImporting();
+  const logoInput = useRef<HTMLInputElement>(null);
+  const importInput = useRef<HTMLInputElement>(null);
+  const logo = op.mediaItems.find((m) => m.id === values?.logo_media);
 
-  const mediaImages = op.mediaItems.filter((m) => m.kind === "image");
+  /** Pick a picture from the laptop's own folders. It is kept in Nnwom's library so it is there next time. */
+  const chooseLogo = async (files: FileList | null) => {
+    const [item] = await importing.uploadMedia([...(files ?? [])].filter((f) => f.type.startsWith("image/")));
+    if (item) set("logo_media", item.id);
+    else if (files?.length) toast("Choose a picture (PNG, JPG, GIF or WebP).", true);
+  };
+
   const percent = gospel && gospel.total ? Math.min(100, Math.round((gospel.done / gospel.total) * 100)) : 0;
 
   return (
@@ -177,16 +184,19 @@ export function SettingsDialog() {
         </h2>
         <div className="win-body">
           <nav className="side" aria-label="Settings sections">
-            <input id="settings-search" type="search" className="side-search" placeholder="Search" aria-label="Search the settings" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
+            <input id="settings-search" type="search" className="side-search" placeholder="Search settings" aria-label="Search the settings" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
             {shownSections.map((item, at) => (
               <button
                 key={item.id}
                 type="button"
                 className={`${section === item.id ? "on" : ""}${at > 0 && shownSections[at - 1].group !== item.group ? " gap" : ""}`}
                 aria-current={section === item.id ? "page" : undefined}
-                onClick={() => setSection(item.id)}
+                onClick={() => {
+                  setFind("");
+                  setSection(item.id);
+                }}
               >
-                <span className={`tile ${item.tone}`}>
+                <span className={`set-tile ${item.tone}`}>
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d={item.icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </span>
                 {item.label}
@@ -194,14 +204,27 @@ export function SettingsDialog() {
             ))}
             {!shownSections.length && <p className="help">Nothing found.</p>}
           </nav>
-          <div className="pane" key={section}>
-            <h3 className="pane-title">{SECTIONS.find((s) => s.id === section)!.label}</h3>
+          <div className={`pane${needle ? " searching" : ""}`} key={needle ? "find" : section}>
+            {!needle && <h3 className="pane-title">{SECTIONS.find((s) => s.id === section)!.label}</h3>}
+            {needle && <h3 className="pane-title">Search results</h3>}
+            <FindContext.Provider value={needle}>
             {!values && <p className="help">Loading…</p>}
-            {values && section === "general" && (
+            {values && (needle || section === "general") && (
+              <div className="sec">
+                <h3 className="sec-title">General</h3>
               <>
                 <Group title="Church">
                   <Row label="Church name" hint="Shown on the logo screen when there is no logo picture." htmlFor="set-church">
                     <input id="set-church" type="text" maxLength={100} value={values.church_name ?? ""} onChange={(e) => set("church_name", e.target.value)} />
+                  </Row>
+                  <Row label="Logo" hint="Shown when you press Logo. Click the box to choose a picture from this laptop.">
+                    <span className="logo-pick">
+                      <button type="button" id="set-logo-box" className="logo-box" title="Choose a picture" onClick={() => logoInput.current?.click()}>
+                        {logo ? <img src={logo.url} alt="Logo" /> : <span>Choose…</span>}
+                      </button>
+                      {logo && <button type="button" id="set-logo-clear" onClick={() => set("logo_media", "")}>Remove</button>}
+                      <input ref={logoInput} id="set-logo-file" type="file" accept="image/*" hidden onChange={(e) => { void chooseLogo(e.target.files); e.target.value = ""; }} />
+                    </span>
                   </Row>
                 </Group>
                 <Group title="Schedule">
@@ -218,8 +241,11 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
               </>
+              </div>
             )}
-            {values && section === "network" && (
+            {values && (needle || section === "network") && (
+              <div className="sec">
+                <h3 className="sec-title">Network</h3>
               <>
                 <Group title="Phone remote">
                   <Row label="PIN" hint="Four digits. Anyone on the church Wi-Fi needs it to use the phone remote." htmlFor="set-pin">
@@ -246,18 +272,22 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
               </>
+              </div>
             )}
-            {values && section === "media" && (
-              <Group title="Logo">
-                <Row label="Logo picture" hint="Pictures come from the Media tab." htmlFor="set-logo">
-                  <select id="set-logo" value={values.logo_media ?? ""} onChange={(e) => set("logo_media", e.target.value)}>
-                    <option value="">None (church name)</option>
-                    {mediaImages.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                  </select>
+            {values && (needle || section === "media") && (
+              <div className="sec">
+                <h3 className="sec-title">Media</h3>
+              <Group title="Pictures and videos">
+                <Row label="Library" hint={`${op.mediaItems.length} in Nnwom. Add more straight from this laptop's folders: no need to open the Media tab first.`}>
+                  <button type="button" id="set-import-media" onClick={() => importInput.current?.click()}>Import from this laptop…</button>
+                  <input ref={importInput} id="set-import-file" type="file" accept="image/*,video/mp4,video/webm" multiple hidden onChange={(e) => { void importing.uploadMedia([...(e.target.files ?? [])]); e.target.value = ""; }} />
                 </Row>
               </Group>
+              </div>
             )}
-            {values && section === "slides" && (
+            {values && (needle || section === "slides") && (
+              <div className="sec">
+                <h3 className="sec-title">Slides</h3>
               <Group title="Lyrics on screen">
                 <Row label="Lines per slide" htmlFor="set-lines">
                   <select id="set-lines" value={values.lines_per_slide} onChange={(e) => set("lines_per_slide", Number(e.target.value))}>
@@ -277,8 +307,11 @@ export function SettingsDialog() {
                   </span>
                 </Row>
               </Group>
+              </div>
             )}
-            {values && section === "listening" && (
+            {values && (needle || section === "listening") && (
+              <div className="sec">
+                <h3 className="sec-title">Listening</h3>
               <>
                 <Group title="Turning singing into words">
                   <Row label="Speech engine" htmlFor="set-engine">
@@ -296,8 +329,11 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
               </>
+              </div>
             )}
-            {values && section === "auto" && (
+            {values && (needle || section === "auto") && (
+              <div className="sec">
+                <h3 className="sec-title">Automatic slides</h3>
               <Group title="Moving the slides">
                 <Row label="Move slides by" htmlFor="set-follow-mode">
                   <select id="set-follow-mode" value={values.follow_mode} onChange={(e) => set("follow_mode", e.target.value)}>
@@ -313,8 +349,11 @@ export function SettingsDialog() {
                   </select>
                 </Row>
               </Group>
+              </div>
             )}
-            {values && section === "ai" && (
+            {values && (needle || section === "ai") && (
+              <div className="sec">
+                <h3 className="sec-title">Integrations</h3>
               <>
               <Group title="AI Assistant">
                 <Row label="AI service" htmlFor="set-ai-provider">
@@ -350,10 +389,13 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
               </>
+              </div>
             )}
-            {values && section === "library" && (
+            {values && (needle || section === "library") && (
+              <div className="sec">
+                <h3 className="sec-title">Song library</h3>
               <Group title="Gospel songs on this laptop">
-                <div className="row wide">
+                <div className="row wide" hidden={Boolean(needle) && !"gospel songs lyrics download library catalog".includes(needle)}>
                   <div className="row-text">
                     <span id="gospel-status" className="row-label">
                       {gospel
@@ -390,8 +432,11 @@ export function SettingsDialog() {
                   </div>
                 </div>
               </Group>
+              </div>
             )}
-            {values && section === "updates" && (
+            {values && (needle || section === "updates") && (
+              <div className="sec">
+                <h3 className="sec-title">Updates</h3>
               <>
                 <Group title="Nnwom">
                   <Row label="Installed version" hint={checked || undefined}>
@@ -415,7 +460,9 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
               </>
+              </div>
             )}
+            </FindContext.Provider>
           </div>
         </div>
         <footer className="win-foot">
@@ -438,9 +485,12 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+const FindContext = createContext("");
+
 function Row({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
+  const needle = useContext(FindContext);
   return (
-    <div className="row">
+    <div className="row" hidden={Boolean(needle) && !`${label} ${hint ?? ""}`.toLowerCase().includes(needle)}>
       <div className="row-text">
         {htmlFor ? <label className="row-label" htmlFor={htmlFor}>{label}</label> : <span className="row-label">{label}</span>}
         {hint && <p className="row-hint">{hint}</p>}
