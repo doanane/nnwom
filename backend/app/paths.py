@@ -27,7 +27,8 @@ if INSTALLED:
     SEED = _PROGRAM / "seed"
     BACKGROUNDS = _PROGRAM / "backgrounds"
     DATA = HOME / "data"
-    MODELS: Path | None = _PROGRAM / "models"  # the speech model comes with it
+    # A full installer carries the speech model. The usual one fetches it when it is first wanted.
+    MODELS: Path | None = _PROGRAM / "models" if (_PROGRAM / "models").is_dir() else None
     CATALOG = _PROGRAM / "catalog" / "gospel.csv"
     LIBRARY = _PROGRAM / "library" / "songs.jsonl.gz"  # the songs that come with the app
 else:
