@@ -1,5 +1,5 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.18.2";
+export const VERSION = "1.18.3";
 export const SHA256 = "a6e9dd3731385d094d11fdabd51cc6b0be4a56ac5660f0579f64102ec720e88a";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
@@ -27,6 +27,27 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.18.3",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "Drag a picture or video onto a song in the schedule and it becomes that song's background.",
+          "The logo box in Settings opens your file explorer, and Media has an Import button.",
+          "A search box in Settings lists every setting that matches.",
+        ],
+      },
+      {
+        title: "Fixed",
+        items: [
+          "Pictures in Themes and Presentations no longer overlap.",
+          "The new-version box appears reliably when Nnwom opens.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.18.2",
     when: "December 2026",
