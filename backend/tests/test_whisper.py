@@ -1,6 +1,7 @@
 """Offline listening, with a pretend model (no sound is processed)."""
 
 import io
+import time
 import wave
 from types import SimpleNamespace
 
@@ -112,5 +113,59 @@ def test_transcribe_route(client, app, tmp_path):
 def test_transcribe_without_whisper(client):
     response = client.post("/api/listen/transcribe", content=CLIP)
     assert response.status_code == 503
-    assert "install-listening.bat" in response.json()["detail"]
+    assert "Settings" in response.json()["detail"]
     assert client.post("/api/listen/transcribe", content=b"no").status_code == 422
+
+
+class FakeReply:
+    def __init__(self, body: bytes) -> None:
+        self._body, self.headers = io.BytesIO(body), {"Content-Length": str(len(body))}
+
+    def read(self, n: int = -1) -> bytes:
+        return self._body.read(n)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def test_the_speech_model_is_fetched_on_first_use(tmp_path):
+    files = {"config.json": b"{}", "tokenizer.json": b"{}", "vocabulary.txt": b"a", "model.bin": b"x" * 5000}
+    whisper = Whisper(tmp_path / "data")
+    whisper._open = lambda url, method="GET": FakeReply(files[url.rsplit("/", 1)[1]])
+    assert not whisper.available()
+    assert whisper.download() is True
+    for _ in range(100):
+        if not whisper.progress["running"]:
+            break
+        time.sleep(0.05)
+    assert whisper.progress["error"] == ""
+    assert whisper.progress["done"] == whisper.progress["total"] == sum(map(len, files.values()))
+    assert (whisper.folder / "model.bin").read_bytes() == files["model.bin"]
+    assert not list(whisper.folder.glob("*.part"))
+
+
+def test_a_failed_download_leaves_no_half_model(tmp_path):
+    whisper = Whisper(tmp_path)
+
+    def broken(url, method="GET"):
+        raise OSError("no internet")
+
+    whisper._open = broken
+    whisper.download()
+    for _ in range(100):
+        if not whisper.progress["running"]:
+            break
+        time.sleep(0.05)
+    assert "internet" in whisper.progress["error"]
+    assert not (whisper.folder / "model.bin").exists()
+
+
+def test_a_model_that_came_with_the_app_is_used_first(tmp_path):
+    bundled = tmp_path / "program" / "whisper-base"
+    bundled.mkdir(parents=True)
+    (bundled / "model.bin").write_bytes(b"x")
+    assert Whisper(tmp_path / "data", bundled=tmp_path / "program").folder == bundled
+    assert Whisper(tmp_path / "data", bundled=tmp_path / "none").folder == tmp_path / "data" / "whisper-base"
