@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v1.18.3 and this builds Nnwom for Windows, macOS and
+# Push a tag such as v1.18.4 and this builds Nnwom for Windows, macOS and
 # Linux and attaches the files to a GitHub release with that name.
 on:
   push:
@@ -44,11 +44,6 @@ jobs:
       - name: Install Inno Setup
         if: runner.os == 'Windows'
         run: choco install innosetup --no-progress -y
-      - name: Fetch the speech model
-        run: python -m app.listening.whisper download
-        working-directory: backend
-        env:
-          PYTHONPATH: .
       - name: Build
         run: python packaging/build.py
       - uses: actions/upload-artifact@v4
