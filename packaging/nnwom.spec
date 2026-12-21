@@ -16,8 +16,9 @@ datas = [
     (str(PREPARED / "backgrounds"), "backgrounds"),
     (str(PREPARED / "catalog"), "catalog"),
     (str(PREPARED / "library"), "library"),
-    (str(PREPARED / "models"), "models"),
 ]
+if (PREPARED / "models").is_dir():  # only in the offline installer
+    datas.append((str(PREPARED / "models"), "models"))
 binaries = []
 hidden = collect_submodules("uvicorn") + collect_submodules("websockets")
 for package in ("faster_whisper", "ctranslate2"):
