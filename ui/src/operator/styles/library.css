@@ -461,6 +461,7 @@
 }
 
 .tile .picture {
+  position: relative; /* a picture drawn inside it stays inside it */
   display: block;
   width: 100%;
   min-height: 0;
