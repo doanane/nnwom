@@ -70,7 +70,7 @@ class UpdateChecker:
             if not self._answer.get("error"):
                 self._at = self._clock()
             else:
-                self._at = self._clock() - KEEP_FOR + 600  # try again in ten minutes
+                self._at = self._clock() - KEEP_FOR + 20  # no internet yet: try again in twenty seconds
         return self._answer
 
     def _ask(self) -> dict:
