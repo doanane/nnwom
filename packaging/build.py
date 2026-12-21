@@ -6,11 +6,13 @@
     macOS    release/Nnwom-<version>-macos-<arm64|x64>.dmg
     Linux    release/Nnwom-<version>-linux-x64.tar.gz
 
-Needs the packages in backend/requirements-build.txt and the speech model
-(install-listening.bat on Windows, or `python -m app.listening.whisper
-download` from backend/). Only the program, three
-public-domain hymns and the speech model go in: never this laptop's songs,
-pictures or settings.
+Needs the packages in backend/requirements-build.txt. The speech model is NOT
+inside: Nnwom fetches it the first time it is wanted (Settings > Listening), which
+keeps the download small. For an installer with the model already inside, for
+churches with no internet, run `python packaging/build.py --with-model` (it needs
+the model: install-listening.bat, or `python -m app.listening.whisper download`
+from backend/). Only the program, the songs that come with it and a few
+public-domain hymns go in: never this laptop's own songs, pictures or settings.
 """
 
 import hashlib
@@ -27,6 +29,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
 PREPARED = BUILD / "prepared"
 MODEL = ROOT / "data" / "models" / "whisper-base"
+WITH_MODEL = "--with-model" in sys.argv
 # Public domain only: the setup file is shared with other churches.
 HYMNS = (
     "amazing-grace.txt",
@@ -73,7 +76,7 @@ def version_resource(number: str) -> str:
 
 
 def prepare(number: str) -> None:
-    if not (MODEL / "model.bin").is_file():
+    if WITH_MODEL and not (MODEL / "model.bin").is_file():
         sys.exit(
             "The speech model is missing. Run install-listening.bat first "
             "(or `python -m app.listening.whisper download` from backend/)."
@@ -92,11 +95,12 @@ def prepare(number: str) -> None:
         ROOT / "data" / "library" / "songs.jsonl.gz",
         PREPARED / "library" / "songs.jsonl.gz",
     )
-    target = PREPARED / "models" / MODEL.name
-    target.mkdir(parents=True)
-    for file in MODEL.iterdir():
-        if file.is_file():
-            shutil.copy2(file, target / file.name)
+    if WITH_MODEL:
+        target = PREPARED / "models" / MODEL.name
+        target.mkdir(parents=True)
+        for file in MODEL.iterdir():
+            if file.is_file():
+                shutil.copy2(file, target / file.name)
     (PREPARED / "version.txt").write_text(version_resource(number), encoding="utf-8")
     (PREPARED / "version-number.txt").write_text(number, encoding="utf-8")
 
@@ -224,11 +228,12 @@ def main() -> None:
             str(compiler),
             "/Qp",
             f"/DVersion={number}",
+            *(["/FNnwom-Setup-" + number + "-offline"] if WITH_MODEL else []),
             str(ROOT / "packaging" / "installer.iss"),
         ],
         check=True,
     )
-    setup = ROOT / "release" / f"Nnwom-Setup-{number}.exe"
+    setup = ROOT / "release" / f"Nnwom-Setup-{number}{'-offline' if WITH_MODEL else ''}.exe"
     checksum(setup)
 
 
