@@ -1,4 +1,9 @@
-## What's new in 1.18.3
+## What's new in 1.18.4
+
+- **A much smaller download.** The speech model for offline listening (about 145 MB) is no longer inside the installer. Download it once from Settings > Listening, with a progress bar. Until then Listen uses Edge speech, which needs internet. Everything else, including the 968 songs, is still included.
+
+## Also in 1.18.3
+
 
 - **Drag a picture or video onto a song in the schedule** and it becomes that song's background, as in EasyWorship. Drop it between songs to add it to the schedule instead.
 - **Pick files from your own folders.** The logo box in Settings opens the file explorer, and Media has an Import button. No need to add pictures to Media first.
