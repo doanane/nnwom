@@ -11,6 +11,7 @@ DEFAULTS: dict[str, Any] = {
     "three_as_e": True,
     "font_min": 32,
     "same_size": True,  # one text size on every slide; long lines wrap
+    "auto_save_schedule": True,  # the schedule is copied to a file by itself after each change
     "auto_save_online": False,  # a song found online is kept at once, not only when Save is pressed
     "highlight_words": False,  # on Auto, the word being sung has its own colour
     "highlight_color": "#ffd400",
@@ -52,6 +53,7 @@ DISPLAY_KEYS = (
     "same_size",
     "church_name",
     "auto_save_online",
+    "auto_save_schedule",
     "highlight_words",
     "highlight_color",
 )
