@@ -193,6 +193,7 @@ class SettingsPatch(BaseModel):
     lines_per_slide: int | None = Field(default=None, ge=1, le=5)
     three_as_e: bool | None = None
     auto_save_online: bool | None = None
+    auto_save_schedule: bool | None = None
     same_size: bool | None = None
     highlight_words: bool | None = None
     highlight_color: str | None = Field(default=None, pattern=HEX_COLOR)
