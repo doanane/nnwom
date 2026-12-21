@@ -1,4 +1,13 @@
-## What's new in 1.18.2
+## What's new in 1.18.3
+
+- **Drag a picture or video onto a song in the schedule** and it becomes that song's background, as in EasyWorship. Drop it between songs to add it to the schedule instead.
+- **Pick files from your own folders.** The logo box in Settings opens the file explorer, and Media has an Import button. No need to add pictures to Media first.
+- **Search the settings.** Type in the box at the top of Settings and every matching setting is listed, from all pages.
+- **Fixed:** the Themes and Presentations pictures overlapped each other.
+- The new-version box now appears reliably when Nnwom opens.
+
+## Also in 1.18.2
+
 
 - **Save the schedule automatically.** A new switch in Settings, under General. On: the schedule is saved a moment after each change and when the window closes. Off: nothing is saved until you press Save.
 - **Settings like ProPresenter's.** Coloured icons, a search box, and pages for General, Updates, Slides, Listening, Automatic slides, Network, Media, Song library and Integrations. The phone remote PIN can be changed in Network.
