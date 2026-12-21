@@ -6,7 +6,7 @@ power cut. Saved songs work without internet.
 
 ## 1. Install
 
-1. Copy **`Nnwom-Setup-1.18.3.exe`** to the computer, for example on a USB drive.
+1. Copy **`Nnwom-Setup-1.18.4.exe`** to the computer, for example on a USB drive.
 2. Double-click it. If Windows says **Windows protected your PC**, press **More
    info**, then **Run anyway**. (Windows says this because the file is not signed
    with a paid certificate. Only run a copy you got from someone you trust.)
@@ -15,7 +15,9 @@ power cut. Saved songs work without internet.
 5. If Windows Firewall asks, choose **Private networks** and **Allow**. Without
    this, phones cannot use the remote.
 
-Nothing else is needed: Python and the free offline listening are inside.
+Nothing else is needed: Python is inside. For listening with no internet, open
+**Settings > Listening** and press **Download** once (about 145 MB, with internet). Until
+then, Listen uses Edge speech, which needs internet.
 
 Fifteen old public-domain hymns and spirituals are built in. Read their words
 through once, because your church may sing a different version.
