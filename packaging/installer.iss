@@ -3,7 +3,7 @@
 ; Songs live in %LOCALAPPDATA%\Nnwom and are kept when Nnwom is updated or removed.
 
 #ifndef Version
-  #define Version "1.18.3"
+  #define Version "1.18.4"
 #endif
 
 [Setup]
