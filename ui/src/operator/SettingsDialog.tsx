@@ -14,6 +14,8 @@ type Values = {
   highlight_words: boolean;
   highlight_color: string;
   auto_save_online: boolean;
+  auto_save_schedule: boolean;
+  remote_pin: string;
   three_as_e: boolean;
   logo_media: string;
   church_name: string;
@@ -41,19 +43,22 @@ type Gospel = {
 };
 
 const KEYS: (keyof Values)[] = [
-  "lines_per_slide", "font_min", "same_size", "highlight_words", "highlight_color", "auto_save_online", "three_as_e",
+  "lines_per_slide", "font_min", "same_size", "highlight_words", "highlight_color", "auto_save_online", "auto_save_schedule", "remote_pin", "three_as_e",
   "logo_media", "church_name", "listen_engine", "whisper_language", "follow_mode", "follow_seconds", "audd_token",
   "ai_provider", "ai_key", "ai_model", "check_updates",
 ];
 
+/** Pages of Settings. Icons sit on coloured tiles, and the pages are in groups, like ProPresenter's list. */
 const SECTIONS = [
-  { id: "general", label: "General", icon: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M13 4v4M9 10v4M17 16v4" },
-  { id: "slides", label: "Slides", icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
-  { id: "listening", label: "Listening", icon: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4" },
-  { id: "auto", label: "Automatic slides", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5l5 3.5-5 3.5z" },
-  { id: "ai", label: "AI Assistant", icon: "M4 5h16v11H9l-5 4zM8 9h8M8 12h5" },
-  { id: "library", label: "Song library", icon: "M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z" },
-  { id: "updates", label: "Updates", icon: "M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5" },
+  { id: "general", group: 0, label: "General", tone: "grey", words: "church name search schedule save automatically", icon: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" },
+  { id: "updates", group: 0, label: "Updates", tone: "grey", words: "version new release notify", icon: "M12 17V7M7.5 11.5 12 7l4.5 4.5M5 20h14" },
+  { id: "slides", group: 1, label: "Slides", tone: "red", words: "lines text size screen colour word", icon: "M3 5h18v11H3zM8 20h8M12 16v4" },
+  { id: "listening", group: 1, label: "Listening", tone: "orange", words: "microphone whisper speech audio audd", icon: "M5 10v4M8.5 7v10M12 4v16M15.5 8v8M19 10.5v3" },
+  { id: "auto", group: 1, label: "Automatic slides", tone: "blue", words: "follow time singing", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5l5 3.5-5 3.5z" },
+  { id: "network", group: 1, label: "Network", tone: "indigo", words: "phone remote pin obs address stream", icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z" },
+  { id: "media", group: 2, label: "Media", tone: "teal", words: "logo picture", icon: "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9.5h.01" },
+  { id: "library", group: 2, label: "Song library", tone: "green", words: "gospel lyrics download import songs", icon: "M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" },
+  { id: "ai", group: 2, label: "Integrations", tone: "purple", words: "ai assistant key gemini openai anthropic", icon: "M8 15a4 4 0 1 1 3.9-4.9H21v3h-2v2h-3v-2h-4.1A4 4 0 0 1 8 15zM7 11h.01" },
 ] as const;
 type SectionId = (typeof SECTIONS)[number]["id"];
 
@@ -71,6 +76,7 @@ export function SettingsDialog() {
   const [keyResult, setKeyResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [gospel, setGospel] = useState<Gospel | null>(null);
   const [checked, setChecked] = useState("");
+  const [find, setFind] = useState("");
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -78,6 +84,8 @@ export function SettingsDialog() {
     setError("");
     setKeyResult(null);
     setChecked("");
+    setFind("");
+    setSection(SECTIONS.some((s) => s.id === dialogs.page) ? (dialogs.page as SectionId) : "general");
     void attempt(async () => {
       const [settings] = await Promise.all([api<Values>("GET", "/settings"), op.loadMedia()]);
       setValues(settings);
@@ -147,6 +155,14 @@ export function SettingsDialog() {
     }
   };
 
+  const needle = find.trim().toLowerCase();
+  const shownSections = SECTIONS.filter((s) => !needle || `${s.label} ${s.words}`.toLowerCase().includes(needle));
+  // Searching shows the first page that matches.
+  useEffect(() => {
+    if (shownSections.length && !shownSections.some((s) => s.id === section)) setSection(shownSections[0].id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [find]);
+
   const mediaImages = op.mediaItems.filter((m) => m.kind === "image");
   const percent = gospel && gospel.total ? Math.min(100, Math.round((gospel.done / gospel.total) * 100)) : 0;
 
@@ -161,12 +177,22 @@ export function SettingsDialog() {
         </h2>
         <div className="win-body">
           <nav className="side" aria-label="Settings sections">
-            {SECTIONS.map((item) => (
-              <button key={item.id} type="button" className={section === item.id ? "on" : ""} aria-current={section === item.id ? "page" : undefined} onClick={() => setSection(item.id)}>
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d={item.icon} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <input id="settings-search" type="search" className="side-search" placeholder="Search" aria-label="Search the settings" autoComplete="off" value={find} onChange={(e) => setFind(e.target.value)} />
+            {shownSections.map((item, at) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`${section === item.id ? "on" : ""}${at > 0 && shownSections[at - 1].group !== item.group ? " gap" : ""}`}
+                aria-current={section === item.id ? "page" : undefined}
+                onClick={() => setSection(item.id)}
+              >
+                <span className={`tile ${item.tone}`}>
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d={item.icon} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </span>
                 {item.label}
               </button>
             ))}
+            {!shownSections.length && <p className="help">Nothing found.</p>}
           </nav>
           <div className="pane" key={section}>
             <h3 className="pane-title">{SECTIONS.find((s) => s.id === section)!.label}</h3>
@@ -177,11 +203,10 @@ export function SettingsDialog() {
                   <Row label="Church name" hint="Shown on the logo screen when there is no logo picture." htmlFor="set-church">
                     <input id="set-church" type="text" maxLength={100} value={values.church_name ?? ""} onChange={(e) => set("church_name", e.target.value)} />
                   </Row>
-                  <Row label="Logo picture" hint="Pictures come from the Media tab." htmlFor="set-logo">
-                    <select id="set-logo" value={values.logo_media ?? ""} onChange={(e) => set("logo_media", e.target.value)}>
-                      <option value="">None (church name)</option>
-                      {mediaImages.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                    </select>
+                </Group>
+                <Group title="Schedule">
+                  <Row label="Save the schedule automatically" hint="A copy is kept in Nnwom's folder a moment after each change, and when the window closes. Off: nothing is saved until you press Save (Ctrl+S)." htmlFor="set-autosave-schedule">
+                    <Switch id="set-autosave-schedule" checked={values.auto_save_schedule} onChange={(v) => set("auto_save_schedule", v)} />
                   </Row>
                 </Group>
                 <Group title="Search">
@@ -190,6 +215,18 @@ export function SettingsDialog() {
                   </Row>
                   <Row label="Keep songs found online" hint="When one is double-clicked, it is saved to the library." htmlFor="set-autosave">
                     <Switch id="set-autosave" checked={values.auto_save_online} onChange={(v) => set("auto_save_online", v)} />
+                  </Row>
+                </Group>
+              </>
+            )}
+            {values && section === "network" && (
+              <>
+                <Group title="Phone remote">
+                  <Row label="PIN" hint="Four digits. Anyone on the church Wi-Fi needs it to use the phone remote." htmlFor="set-pin">
+                    <input id="set-pin" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required value={values.remote_pin ?? ""} onChange={(e) => set("remote_pin", e.target.value.replace(/\D/g, ""))} />
+                  </Row>
+                  <Row label="Remote and stage screens">
+                    <button type="button" onClick={() => dialogs.open("remote")}>Show the address</button>
                   </Row>
                 </Group>
                 <Group title="Streaming">
@@ -209,6 +246,16 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
               </>
+            )}
+            {values && section === "media" && (
+              <Group title="Logo">
+                <Row label="Logo picture" hint="Pictures come from the Media tab." htmlFor="set-logo">
+                  <select id="set-logo" value={values.logo_media ?? ""} onChange={(e) => set("logo_media", e.target.value)}>
+                    <option value="">None (church name)</option>
+                    {mediaImages.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                  </select>
+                </Row>
+              </Group>
             )}
             {values && section === "slides" && (
               <Group title="Lyrics on screen">
@@ -248,11 +295,6 @@ export function SettingsDialog() {
                     </select>
                   </Row>
                 </Group>
-                <Group title="Song recognition">
-                  <Row label="AudD token" hint="Paid and optional. Used only when you press Ask AudD." htmlFor="set-audd">
-                    <input id="set-audd" type="text" maxLength={100} autoComplete="off" spellCheck={false} value={values.audd_token ?? ""} onChange={(e) => set("audd_token", e.target.value)} />
-                  </Row>
-                </Group>
               </>
             )}
             {values && section === "auto" && (
@@ -273,7 +315,8 @@ export function SettingsDialog() {
               </Group>
             )}
             {values && section === "ai" && (
-              <Group title="Your own key">
+              <>
+              <Group title="AI Assistant">
                 <Row label="AI service" htmlFor="set-ai-provider">
                   <select id="set-ai-provider" value={providers.some((p) => p.id === values.ai_provider) ? values.ai_provider : "gemini"} onChange={(e) => set("ai_provider", e.target.value)}>
                     {providers.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -301,6 +344,12 @@ export function SettingsDialog() {
                   </span>
                 </Row>
               </Group>
+                <Group title="Song recognition (AudD)">
+                  <Row label="AudD token" hint="Paid and optional. Used only when you press Ask AudD." htmlFor="set-audd">
+                    <input id="set-audd" type="text" maxLength={100} autoComplete="off" spellCheck={false} value={values.audd_token ?? ""} onChange={(e) => set("audd_token", e.target.value)} />
+                  </Row>
+                </Group>
+              </>
             )}
             {values && section === "library" && (
               <Group title="Gospel songs on this laptop">
@@ -343,17 +392,29 @@ export function SettingsDialog() {
               </Group>
             )}
             {values && section === "updates" && (
-              <Group title="Nnwom">
-                <Row label="Version" hint={checked || undefined}>
-                  <span className="inline">
+              <>
+                <Group title="Nnwom">
+                  <Row label="Installed version" hint={checked || undefined}>
                     <span id="app-version">{updates.offer?.current ?? "…"}</span>
-                    <button type="button" id="check-update" onClick={() => void lookForUpdate()}>Check for updates</button>
-                  </span>
-                </Row>
-                <Row label="Check when Nnwom starts" hint="Needs internet. Nothing about your church is sent." htmlFor="set-updates">
-                  <Switch id="set-updates" checked={values.check_updates} onChange={(v) => set("check_updates", v)} />
-                </Row>
-              </Group>
+                  </Row>
+                  <Row label="Check for updates">
+                    <button type="button" id="check-update" onClick={() => void lookForUpdate()}>Check now</button>
+                  </Row>
+                </Group>
+                <Group title="Update options">
+                  <Row label="Notify when updates are available" hint="Needs internet. Nothing about your church is sent." htmlFor="set-updates">
+                    <Switch id="set-updates" checked={values.check_updates} onChange={(v) => set("check_updates", v)} />
+                  </Row>
+                </Group>
+                <Group title="Available updates">
+                  <Row label="Latest release">
+                    <span className="inline">
+                      <span id="latest-version">{updates.offer?.latest || "Not checked yet"}</span>
+                      {updates.offer?.newer && <button type="button" className="primary" onClick={() => void lookForUpdate()}>Update now</button>}
+                    </span>
+                  </Row>
+                </Group>
+              </>
             )}
           </div>
         </div>
