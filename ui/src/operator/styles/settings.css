@@ -467,3 +467,7 @@ dialog.update-window {
   max-height: 100%;
   object-fit: contain;
 }
+
+.bad-text {
+  color: #ff9a9a;
+}
