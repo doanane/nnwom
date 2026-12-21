@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.18.1";
-export const SHA256 = "59f3b1c185b01a2c1ed869b8792ce5eb5e025465558ef9c6393409df414d9c93";
+export const VERSION = "1.18.2";
+export const SHA256 = "a0cbf0ba371397a07752ba09528d391ede62bb6b5702fe91d18fa9786d193117";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
@@ -27,6 +27,20 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.18.2",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "A Settings switch to save the schedule automatically. Off means nothing is saved until you press Save.",
+          "Settings now has coloured icons, a search box and pages like ProPresenter's, including Network and Integrations.",
+          "A Help menu with Getting Started, Check for Updates and About, and Options in the Edit menu.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.18.1",
     when: "December 2026",
