@@ -10,6 +10,7 @@ import argparse
 import io
 import logging
 import threading
+import urllib.request
 import wave
 from importlib.util import find_spec
 from pathlib import Path
@@ -27,6 +28,9 @@ _VIDEO_TALK = (
     "next video",
     "subscribe",
 )
+# The speech model is fetched the first time it is wanted, so the installer stays small.
+MODEL_FILES = ("config.json", "tokenizer.json", "vocabulary.txt", "model.bin")  # model.bin last
+MODEL_URL = "https://huggingface.co/Systran/faster-whisper-{model}/resolve/main/{file}"
 LEAST_CERTAIN = -1.35  # average log-probability below this is guesswork
 
 log = logging.getLogger(__name__)
@@ -76,11 +80,29 @@ def read_samples(wav: bytes) -> Any:
     return audio.astype(numpy.float32)
 
 
+def _open(url: str, method: str = "GET"):
+    request = urllib.request.Request(url, method=method, headers={"User-Agent": "Nnwom"})
+    return urllib.request.urlopen(request, timeout=30)
+
+
 class Whisper:
-    def __init__(self, models: Path, model: str = DEFAULT_MODEL) -> None:
-        self.folder = models / f"whisper-{model}"
+    def __init__(self, models: Path, model: str = DEFAULT_MODEL, bundled: Path | None = None) -> None:
+        """`models` is where a downloaded model is kept. `bundled` is a read-only
+        folder that may already hold one (a full installer, or an offline pack)."""
+        self.model = model
+        self._home = models / f"whisper-{model}"
+        self._bundled = bundled / f"whisper-{model}" if bundled else None
         self._model: Any = None
         self._lock = threading.Lock()  # one transcription at a time
+        self._open = _open
+        self._dl_lock = threading.Lock()
+        self.progress: dict[str, Any] = {"running": False, "done": 0, "total": 0, "error": ""}
+
+    @property
+    def folder(self) -> Path:
+        if self._bundled and (self._bundled / "model.bin").is_file():
+            return self._bundled
+        return self._home
 
     def available(self) -> bool:
         return (
@@ -88,11 +110,59 @@ class Whisper:
             and (self.folder / "model.bin").is_file()
         )
 
+    def can_download(self) -> bool:
+        return find_spec("faster_whisper") is not None
+
+    def download(self) -> bool:
+        """Fetch the speech model in the background. False if it is already coming."""
+        with self._dl_lock:
+            if self.progress["running"]:
+                return False
+            self.progress = {"running": True, "done": 0, "total": 0, "error": ""}
+        threading.Thread(target=self._download, daemon=True).start()
+        return True
+
+    def _download(self) -> None:
+        try:
+            self._home.mkdir(parents=True, exist_ok=True)
+            urls = [MODEL_URL.format(model=self.model, file=name) for name in MODEL_FILES]
+            sizes = []
+            for url in urls:
+                with self._open(url, "HEAD") as head:
+                    sizes.append(int(head.headers.get("Content-Length") or 0))
+            self.progress["total"] = sum(sizes)
+            for name, url, size in zip(MODEL_FILES, urls, sizes):
+                part = self._home / (name + ".part")
+                got = 0
+                with self._open(url) as response, part.open("wb") as out:
+                    while chunk := response.read(1 << 20):
+                        out.write(chunk)
+                        got += len(chunk)
+                        self.progress["done"] += len(chunk)
+                if size and got != size:
+                    part.unlink(missing_ok=True)
+                    raise OSError(f"{name} did not download completely.")
+                part.replace(self._home / name)
+            self._model = None
+        except (OSError, ValueError) as error:
+            log.warning("Speech model download failed: %s", error)
+            self.progress["error"] = "Could not download the speech model. Check the internet and try again."
+        finally:
+            self.progress["running"] = False
+
+    def status(self) -> dict[str, Any]:
+        return {
+            "installed": self.available(),
+            "can_download": self.can_download(),
+            "megabytes": 145,
+            **self.progress,
+        }
+
     def _load(self) -> Any:
         if self._model is None:
             if not self.available():
                 raise WhisperUnavailable(
-                    "Offline listening is not installed. Run install-listening.bat."
+                    "The offline speech model is not on this laptop yet. Download it in Settings, under Listening."
                 )
             from faster_whisper import WhisperModel
 
