@@ -82,7 +82,7 @@ dialog.settings-window[open] {
 }
 
 /* The icon sits on a small coloured tile, as in ProPresenter's list. */
-.tile {
+.set-tile {
   display: grid;
   flex: none;
   place-items: center;
@@ -92,14 +92,14 @@ dialog.settings-window[open] {
   color: #fff;
 }
 
-.tile.grey { background: #6d6d70; }
-.tile.red { background: #d9503f; }
-.tile.orange { background: #d9772f; }
-.tile.blue { background: #3a6fd1; }
-.tile.indigo { background: #5b5bd6; }
-.tile.teal { background: #2f9b8a; }
-.tile.green { background: #3b9a52; }
-.tile.purple { background: #9051cf; }
+.set-tile.grey { background: #6d6d70; }
+.set-tile.red { background: #d9503f; }
+.set-tile.orange { background: #d9772f; }
+.set-tile.blue { background: #3a6fd1; }
+.set-tile.indigo { background: #5b5bd6; }
+.set-tile.teal { background: #2f9b8a; }
+.set-tile.green { background: #3b9a52; }
+.set-tile.purple { background: #9051cf; }
 
 .side button.gap {
   margin-top: 14px;
@@ -410,4 +410,60 @@ dialog.update-window {
 .update-buttons .button,
 .update-buttons button {
   min-height: 30px;
+}
+
+/* ---------------------------------------------------------------- search and the logo box */
+
+.row[hidden] {
+  display: none;
+}
+
+.sec-title {
+  display: none;
+}
+
+.searching .sec-title {
+  display: block;
+  margin: 14px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* a page with nothing that matches is not shown at all */
+.searching .sec:not(:has(.row:not([hidden]))) {
+  display: none;
+}
+
+.searching .group:not(:has(.row:not([hidden]))) {
+  display: none;
+}
+
+.logo-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-box {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 74px;
+  padding: 4px;
+  overflow: hidden;
+  border: 2px solid #8c8c8c;
+  border-radius: 6px;
+  background: #000;
+  color: var(--muted);
+}
+
+.logo-box:hover:not(:disabled) {
+  border-color: var(--select);
+}
+
+.logo-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
