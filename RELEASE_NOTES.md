@@ -1,4 +1,11 @@
-## What's new in 1.18.1
+## What's new in 1.18.2
+
+- **Save the schedule automatically.** A new switch in Settings, under General. On: the schedule is saved a moment after each change and when the window closes. Off: nothing is saved until you press Save.
+- **Settings like ProPresenter's.** Coloured icons, a search box, and pages for General, Updates, Slides, Listening, Automatic slides, Network, Media, Song library and Integrations. The phone remote PIN can be changed in Network.
+- **Help menu.** Getting Started, Check for Updates and About Nnwom. Options is now in the Edit menu, and the Live menu names match EasyWorship.
+
+## Also in 1.18.1
+
 
 - **968 gospel songs come with Nnwom.** A new laptop starts with a full library, no download needed. Songs your church already has are left alone.
 - **Twi songs in search.** When you type a title, Nnwom also looks in Gospel Ghana (ghospel.org), so Akan songs are found with their Twi words. The English lines printed under them are left out.
