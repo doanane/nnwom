@@ -43,6 +43,8 @@ type Gospel = {
   message?: string;
 };
 
+type SpeechModel = { installed: boolean; can_download: boolean; megabytes: number; running: boolean; done: number; total: number; error: string };
+
 const KEYS: (keyof Values)[] = [
   "lines_per_slide", "font_min", "same_size", "highlight_words", "highlight_color", "auto_save_online", "auto_save_schedule", "remote_pin", "three_as_e",
   "logo_media", "church_name", "listen_engine", "whisper_language", "follow_mode", "follow_seconds", "audd_token",
@@ -78,6 +80,8 @@ export function SettingsDialog() {
   const [gospel, setGospel] = useState<Gospel | null>(null);
   const [checked, setChecked] = useState("");
   const [find, setFind] = useState("");
+  const [speech, setSpeech] = useState<SpeechModel | null>(null);
+  const speechTimer = useRef<number | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -113,6 +117,31 @@ export function SettingsDialog() {
     watch();
     return () => window.clearTimeout(timer.current);
   }, [open]);
+
+  // The offline speech model is fetched the first time it is wanted; follow the download while Settings is open.
+  const watchSpeech = () => {
+    window.clearTimeout(speechTimer.current);
+    const look = async () => {
+      try {
+        const m = await api<SpeechModel>("GET", "/listen/model");
+        setSpeech(m);
+        if (m.running) speechTimer.current = window.setTimeout(look, 1000);
+      } catch {
+        setSpeech(null);
+      }
+    };
+    void look();
+  };
+  useEffect(() => {
+    if (!open) return;
+    watchSpeech();
+    return () => window.clearTimeout(speechTimer.current);
+  }, [open]);
+
+  const downloadSpeech = async () => {
+    await attempt(() => api("POST", "/listen/model/download"));
+    window.setTimeout(watchSpeech, 300);
+  };
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setValues((now) => (now ? { ...now, [key]: value } : now));
 
@@ -313,6 +342,39 @@ export function SettingsDialog() {
               <div className="sec">
                 <h3 className="sec-title">Listening</h3>
               <>
+                <Group title="Offline speech">
+                  <div className="row wide" hidden={Boolean(needle) && !"offline speech model whisper download".includes(needle)}>
+                    <div className="row-text">
+                      <span id="speech-status" className="row-label">
+                        {!speech
+                          ? "Offline speech model"
+                          : speech.installed
+                            ? "Ready on this laptop"
+                            : speech.running
+                              ? speech.total
+                                ? `Downloading: ${Math.round(speech.done / 1e6)} of ${Math.round(speech.total / 1e6)} MB`
+                                : "Starting the download…"
+                              : `Not downloaded yet (about ${speech.megabytes} MB)`}
+                      </span>
+                      {speech?.running && speech.total > 0 && (
+                        <span className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((speech.done / speech.total) * 100)}>
+                          <span style={{ width: `${Math.min(100, Math.round((speech.done / speech.total) * 100))}%` }} />
+                        </span>
+                      )}
+                      {speech?.error && !speech.running && <p className="row-hint bad-text">{speech.error}</p>}
+                      <p className="row-hint">
+                        Lets Listen and Automatic slides work with no internet. Download it once, here, with internet. Until then Nnwom uses Edge speech, which needs internet.
+                      </p>
+                    </div>
+                    <div className="row-control">
+                      {speech && !speech.installed && speech.can_download && (
+                        <button id="speech-button" type="button" disabled={speech.running} onClick={() => void downloadSpeech()}>
+                          {speech.running ? "Downloading…" : speech.error ? "Try again" : "Download"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </Group>
                 <Group title="Turning singing into words">
                   <Row label="Speech engine" htmlFor="set-engine">
                     <select id="set-engine" value={values.listen_engine} onChange={(e) => set("listen_engine", e.target.value)}>
