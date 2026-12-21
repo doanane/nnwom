@@ -44,10 +44,20 @@ export function UpdatesProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void check(false, false); // so Settings can say which version this is
-    const wait = window.setTimeout(() => {
-      // Not on top of the first-run tour or another box the operator is using.
-      if (!document.querySelector("dialog[open]")) void check(false);
-    }, 6000);
+    // A few seconds after Nnwom opens, offer the new version. If another box is open, or the
+    // internet is not ready yet, try again a little later instead of giving up.
+    let tries = 0;
+    let wait = 0;
+    const attempt = async () => {
+      tries += 1;
+      if (document.querySelector("dialog[open]")) {
+        if (tries < 40) wait = window.setTimeout(attempt, 15000);
+        return;
+      }
+      const found = await check(false);
+      if ((!found || found.error) && tries < 6) wait = window.setTimeout(attempt, 30000);
+    };
+    wait = window.setTimeout(attempt, 6000);
     return () => window.clearTimeout(wait);
   }, [check]);
 
