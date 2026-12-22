@@ -9,6 +9,7 @@ import { useSongDetails } from "./songCache";
 import { Thumb } from "./Thumb";
 import { useToast } from "./Toast";
 import { today, useOp } from "./store";
+import { useVerses, type VerseRef } from "./verse";
 import { useViewSize, ViewSizeButton } from "./viewSize";
 import { PanelMax, useLayout } from "./Workspace";
 import type { SetlistItem } from "./types";
@@ -87,6 +88,7 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
   const { openMenu } = useMenu();
   const { attempt } = useToast();
   const media = useMediaActions();
+  const verses = useVerses();
   const { setlist } = op;
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const [marked, setMarked] = useState<{ id: string; at: "before" | "after" | "on" } | null>(null);
@@ -213,6 +215,7 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
     {
       item: ["Move here", (id, event) => move(id, indexAt(event))],
       song: ["Add to schedule", (id, event) => void op.schedule([{ song_id: id }], indexAt(event))],
+      verse: ["Add to schedule", (ref, event) => void verses.schedule(JSON.parse(ref) as VerseRef, indexAt(event))],
       media: [
         "Add to schedule",
         (id, event) => {
