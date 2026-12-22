@@ -15,6 +15,7 @@ import re
 import threading
 
 from app.library.bible_import import BOOKS
+from app.library.bible_online import TITLES
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -86,6 +87,14 @@ class Reference:
     last: int | None
 
 
+def _retitle(v: dict) -> dict:
+    """Bibles downloaded earlier take the names the list gives them now (TWI-KRON is TK)."""
+    named = TITLES.get(v.get("file", ""))
+    if named and (v.get("short"), v.get("name")) != named:
+        v["short"], v["name"] = named
+    return v
+
+
 def _summary(v: dict) -> dict:
     """What the lists need to know about a Bible, without its text."""
     return {
@@ -149,7 +158,7 @@ class Bible:
         try:
             with gzip.open(self._folder / f"{ident}.json.gz", "rt", encoding="utf-8") as f:
                 data = json.load(f)
-            return data if data["books"] else None
+            return _retitle(data) if data["books"] else None
         except (OSError, ValueError, KeyError):
             return None  # a damaged file must not hide the other Bibles
 
@@ -179,7 +188,7 @@ class Bible:
                     summary = _summary(data)
                     self._remember(ident, data)
                     self._write_summary(summary)
-                found.append(summary)
+                found.append(_retitle(summary))
         return _ordered(found)
 
     def _write_summary(self, summary: dict) -> None:
