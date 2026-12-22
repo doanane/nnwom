@@ -164,6 +164,23 @@ def test_the_download_saves_lyrics_and_skips_what_is_saved(
     assert found.json()["results"][0]["title"] == "Way Maker"
 
 
+def test_the_download_says_when_gospel_ghana_refuses(client, app, catalog):
+    import urllib.error
+
+    from app.listening.sites import SiteFinder
+
+    def refuse(url):
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    s = app.state.services
+    s.online = finder(catalog)
+    s.online._sites = SiteFinder(refuse)
+    s.gospel._catalog, s.gospel._online, s.gospel._pause = catalog, s.online, 0
+    s.gospel.start(wait=True)
+    message = s.gospel.status()["message"]
+    assert message.startswith("Finished") and "Gospel Ghana does not allow" in message
+
+
 def test_the_download_stops_when_the_internet_is_gone(client, app, catalog):
     def offline(url, params):
         raise OnlineError("Could not reach the internet.")
