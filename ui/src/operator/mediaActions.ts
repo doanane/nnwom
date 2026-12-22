@@ -7,7 +7,7 @@ import type { MediaItem, Song, ThemeRow } from "./types";
 
 /** A theme's settings without the extras the server adds. */
 function themeData(theme: Record<string, unknown>) {
-  const { id: _id, name: _name, media: _media, is_default: _default, is_scripture: _scripture, ...data } = theme;
+  const { id: _id, name: _name, media: _media, is_default: _default, is_scripture: _scripture, is_presentation: _presentation, updated_at: _updated, ...data } = theme;
   return data;
 }
 
@@ -49,15 +49,24 @@ export function useMediaActions() {
       });
     };
 
-    const forAllSongs = (item: MediaItem) =>
+    /** Put a picture or video in the Song, Scripture or Presentation theme: the one each list uses. */
+    const copyToTheme = (item: MediaItem, kind: "song" | "scripture" | "presentation") =>
       attempt(async () => {
-        const usual = op.themes.find((t) => t.is_default);
-        if (!usual) return;
-        await api("PUT", `/themes/${usual.id}`, {
-          name: usual.name,
-          data: withBackground(usual as unknown as Record<string, unknown>, item),
+        const song = op.themes.find((t) => t.is_default);
+        const used = kind === "song" ? song : op.themes.find((t) => (kind === "scripture" ? t.is_scripture : t.is_presentation));
+        const word = kind === "song" ? "Song" : kind === "scripture" ? "Scripture" : "Presentation";
+        if (used) {
+          await api("PUT", `/themes/${used.id}`, { name: used.name, data: withBackground(used as unknown as Record<string, unknown>, item) });
+          toast(`Background of the “${used.name}” theme changed.`);
+          return;
+        }
+        // None yet: make one that looks like the song theme, with this background.
+        const made = await api<ThemeRow>("POST", "/themes", {
+          name: `${word} theme`,
+          data: { ...withBackground((song ?? {}) as unknown as Record<string, unknown>, item), kind },
         });
-        toast(`Background of the “${usual.name}” theme changed.`);
+        await api("POST", `/themes/${made.id}/default`);
+        toast(`New ${word.toLowerCase()} theme made with this background.`);
       });
 
     const useAsLogo = (item: MediaItem) =>
@@ -78,10 +87,23 @@ export function useMediaActions() {
     const menu = (item: MediaItem): MenuItem[] => [
       { label: "Show on screen", icon: "send", action: () => showNow(item) },
       { label: "Add to schedule", icon: "queue", action: () => void op.schedule([{ media_id: item.id }]) },
+      { separator: true },
+      {
+        label: "Copy to Theme",
+        icon: "swatches",
+        action: () => {},
+        children: [
+          { label: "Song Theme", icon: "music", action: () => void copyToTheme(item, "song") },
+          { label: "Scripture Theme", icon: "book", action: () => void copyToTheme(item, "scripture") },
+          { label: "Presentation Theme", icon: "screen", action: () => void copyToTheme(item, "presentation") },
+        ],
+      },
       { label: "Background for this song", icon: "music", disabled: !op.lastSong.current, action: () => void setBackground(item) },
-      { label: "Background for all songs", icon: "swatches", action: () => void forAllSongs(item) },
-      ...(item.kind === "image" ? [{ label: "Use as logo", icon: "star", action: () => void useAsLogo(item) } as MenuItem] : []),
+      ...(item.kind === "image" ? [{ label: "Use as Logo Background", icon: "star", action: () => void useAsLogo(item) } as MenuItem] : []),
+      { separator: true },
       { label: "Delete", icon: "trash", action: () => remove(item) },
+      { separator: true },
+      { label: "Refresh", icon: "restart", action: () => void op.loadMedia() },
     ];
 
     return { showNow, setBackground, menu, find: (id: string) => op.mediaItems.find((m) => m.id === id) };
