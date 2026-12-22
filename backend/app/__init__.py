@@ -1,3 +1,3 @@
 """Nnwom: song lyrics and media on the screen for churches."""
 
-__version__ = "1.20.0"
+__version__ = "1.21.0"
