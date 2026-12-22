@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { Dialog } from "./Dialog";
 import { useDialogs } from "./dialogState";
-import { Icon } from "./icons";
+import { BibleBadge, Icon } from "./icons";
 
 type Version = {
   id: string; short: string; name: string; full: string; language: string; builtin: boolean;
@@ -28,6 +28,7 @@ export function BiblesDialog() {
   const [more, setMore] = useState<Record<string, Details>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
 
   const look = useCallback(async () => {
     setMine((await api<{ versions: Version[] }>("GET", "/bible")).versions);
@@ -42,6 +43,7 @@ export function BiblesDialog() {
   useEffect(() => {
     if (!open) return;
     setError("");
+    setNote("");
     setOnline(null);
     void look().catch((failure) => setError(failed(failure)));
   }, [open, look]);
@@ -81,6 +83,26 @@ export function BiblesDialog() {
     } finally {
       setBusy(null);
     }
+  };
+
+  /** Add each chosen file. One that cannot be read does not stop the others. */
+  const importAll = async (files: File[]) => {
+    setBusy("import");
+    setError("");
+    const skipped: string[] = [];
+    let added = 0;
+    for (const file of files) {
+      try {
+        await api("PUT", `/bible/import?name=${encodeURIComponent(file.name)}`, file);
+        added += 1;
+      } catch (failure) {
+        skipped.push(`${file.name}: ${failed(failure)}`);
+      }
+    }
+    await changed();
+    setBusy(null);
+    setNote(added ? `Added ${added} ${added === 1 ? "Bible" : "Bibles"}.` : "");
+    if (skipped.length) setError(skipped.slice(0, 3).join("  ") + (skipped.length > 3 ? `  And ${skipped.length - 3} more.` : ""));
   };
 
   const fact = (label: string, value: string | number | undefined) =>
@@ -144,7 +166,7 @@ export function BiblesDialog() {
           <ul className="bible-list">
             {wanted.map((r) => (
               <li key={r.key} className={r.key === chosen ? "on" : ""} onClick={() => setChosen(r.key)}>
-                <span className="mark">{r.installed ? <Icon name="check" /> : null}</span>
+                <span className="mark">{r.installed ? <BibleBadge size={16} /> : null}</span>
                 <span className="short">{r.short}</span>
                 <span className="name">{r.name}</span>
               </li>
@@ -153,23 +175,25 @@ export function BiblesDialog() {
             {online !== null && !wanted.length && <li className="note">Nothing matches.</li>}
           </ul>
           <button type="button" disabled={busy !== null} onClick={() => picker.current?.click()}>
-            <Icon name="import" />Import a Bible file…
+            <Icon name="import" />Import Bible files…
           </button>
           <input
             ref={picker}
             type="file"
-            accept=".xml,.json,.txt"
+            accept=".ewb,.xml,.json,.txt"
+            multiple
             hidden
             onChange={(event) => {
-              const file = event.target.files?.[0];
+              const files = [...(event.target.files ?? [])].filter((f) => !f.name.startsWith("._"));
               event.target.value = "";
-              if (file) void run("import", () => api("PUT", `/bible/import?name=${encodeURIComponent(file.name)}`, file));
+              if (files.length) void importAll(files);
             }}
           />
         </div>
         <div className="bibles-right">{detail()}</div>
       </div>
       <p className="error" role="alert">{error}</p>
+      {note && <p className="note" role="status">{note}</p>}
       <div className="bar">
         <span className="spacer" />
         <button type="button" onClick={dialogs.close}>Close</button>
