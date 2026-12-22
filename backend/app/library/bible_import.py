@@ -40,7 +40,40 @@ class BibleFileError(ValueError):
 
 
 def _clean(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", plain_text(text)).strip()
+
+
+def plain_text(text: str) -> str:
+    """The words of a note kept as RTF (some Bible files do this), or the text itself."""
+    if not text.lstrip().startswith("{\\rtf"):
+        return text
+    out, depth, skip_from = [], 0, None
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c == "{":
+            depth += 1
+            if re.match(r"\{\\(\*|fonttbl|colortbl|stylesheet|info)", text[i:i + 14]) and skip_from is None:
+                skip_from = depth
+        elif c == "}":
+            if skip_from == depth:
+                skip_from = None
+            depth -= 1
+        elif c == "\\":
+            m = re.match(r"\\(?:'([0-9a-fA-F]{2})|([a-zA-Z]+)-?\d* ?|(.))", text[i:])
+            i += len(m.group(0)) if m else 1
+            if m and skip_from is None:
+                if m.group(1):
+                    out.append(bytes.fromhex(m.group(1)).decode("cp1252", "replace"))
+                elif m.group(2) in ("par", "line"):
+                    out.append(" ")
+                elif m.group(3) in ("{", "}", "\\"):
+                    out.append(m.group(3))
+            continue
+        elif skip_from is None and c not in "\r\n":
+            out.append(c)
+        i += 1
+    return "".join(out)
 
 
 def _number(value) -> int | None:
@@ -193,7 +226,7 @@ def parse_bible(raw: bytes, filename: str = "") -> dict:
     if len(raw) > MAX_BYTES:
         raise BibleFileError("That file is too large for a Bible.")
     if raw.startswith(b"EasyWorship Bible Text"):
-        raise BibleFileError("This is an old EasyWorship Bible format that Nnwom cannot read. Newer downloads of the same Bible usually work.")
+        raise BibleFileError("This Bible file is in an older format that Nnwom cannot read. A newer download of the same Bible usually works.")
     if raw.startswith(b"SQLite format 3\x00"):
         name, store, meta = _from_ewb(raw)
         return _finish(name, store, meta, filename)
