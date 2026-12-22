@@ -221,7 +221,7 @@ export function SlideView({
             fontStyle: theme.italic ? "italic" : "normal",
             textTransform: theme.uppercase ? "uppercase" : "none",
             textAlign: theme.align ?? "center",
-            textShadow: theme.shadow === false ? "none" : "0 0.04em 0.14em rgb(0 0 0 / 0.8)",
+            textShadow: theme.shadow === false ? "none" : "0 0.03em 0.05em rgb(0 0 0 / 0.9), 0 0.05em 0.2em rgb(0 0 0 / 0.4)",
             WebkitTextStroke: theme.outline ? `${theme.outline * 2 * unit}px #000` : "0",
           }}
         >
