@@ -57,6 +57,7 @@ export function MenuBar({ onTab, onProjector, onEdit, onNewSong, online }: { onT
       case "view":
         return [
           { label: "Songs", action: () => onTab("songs") },
+          { label: "Bible", action: () => onTab("bible") },
           { label: "Online", action: () => onTab("online") },
           { label: "Media", action: () => onTab("media") },
           { label: "Themes", action: () => onTab("themes") },
