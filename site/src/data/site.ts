@@ -1,5 +1,5 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.19.0";
+export const VERSION = "1.20.0";
 export const SHA256 = "3507216b8096089830618ad767a651ead07e516747f466babf704a4a35f69b99";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
@@ -28,6 +28,23 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
   {
+    version: "1.20.0",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "More Bibles: download Twi, Ewe, Dagbani and Hausa, or import your own file.",
+          "Press V, type jn 3 16, press Enter, and the verse is on the screen.",
+          "A Bible tab on the phone remote.",
+          "Drag a verse into the schedule, then drag a picture onto it for a background.",
+          "Choose a scripture theme. Themes can be sorted.",
+          "Crisper text over pictures.",
+        ],
+      },
+    ],
+  },
+  {
     version: "1.19.0",
     when: "December 2026",
     groups: [
@@ -42,7 +59,7 @@ export const releases: Release[] = [
     ],
   },
   {
-    version: "1.19.0",
+    version: "1.18.4",
     when: "December 2026",
     groups: [
       {
