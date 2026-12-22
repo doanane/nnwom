@@ -268,13 +268,15 @@ of the Bible list to:
   name (such as ASNA), language, copyright and size, then press **Install**. Twi (Asante,
   Akuapem and others), Ewe, Dagbani and Hausa come from the Beblia project on GitHub
   (needs internet once). Click an installed Bible and press **Remove** to delete it, or
-- **Import a Bible file** from this laptop. Nnwom reads Beblia and Zefania XML, JSON, and
-  text with a verse on each line (`John 3:16 For God so loved...`).
+- **Import Bible files** from this laptop. Pick several at once. Nnwom reads Beblia and
+  Zefania XML, JSON, text with a verse on each line (`John 3:16 For God so loved...`), and
+  the newer EasyWorship `.ewb` files. Very old `.ewb` files (the first NIV, for example)
+  are refused with a message.
 
 A Bible you add stays on this laptop, can be removed again, and keeps letters such as
-ɛ and ɔ. Most modern translations (NIV, ESV and so on) are copyrighted and are not
-included. EasyWorship's own `.ewb` files cannot be opened. If you have the translation as
-XML or text, import that.
+ɛ and ɔ. Modern translations (NIV, ESV and so on) belong to their publishers and are not
+included with Nnwom. Import only the ones your church is licensed to use, and do not
+pass the files on.
 
 **Phone.** The **Bible** tab on the phone remote takes a place such as `john 3:16` and
 puts it on the screen.
