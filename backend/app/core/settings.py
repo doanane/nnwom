@@ -17,6 +17,7 @@ DEFAULTS: dict[str, Any] = {
     "highlight_color": "#ffd400",
     "default_theme": "",
     "scripture_theme": "",  # the theme new Bible passages use; "" is the default theme
+    "presentation_theme": "",  # the theme new presentations use; "" is the default theme
     "logo_media": "",
     "church_name": "",
     "remote_pin": "",
@@ -59,6 +60,7 @@ DISPLAY_KEYS = (
     "auto_save_schedule",
     "highlight_words",
     "highlight_color",
+    "scripture_listen",
 )
 
 

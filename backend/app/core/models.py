@@ -236,6 +236,7 @@ class ThemeData(BaseModel):
     dim: int = Field(default=0, ge=0, le=90)  # darkens a busy background
     transition: Literal["none", "fade"] = "fade"
     show_footer: bool = False  # song title and author on the first slide
+    kind: Literal["song", "scripture", "presentation"] = "song"  # which list of themes it is in
 
 
 class ThemeIn(BaseModel):
