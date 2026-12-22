@@ -79,11 +79,29 @@ class ThemeStore:
     def scripture_id(self) -> str:
         return self._settings.get("scripture_theme")
 
+    def presentation_id(self) -> str:
+        return self._settings.get("presentation_theme")
+
+    def _make_kind(self, theme_id: str, kind: str) -> None:
+        """File a theme under Song, Scripture or Presentation."""
+        row = self._db.query_one("SELECT * FROM themes WHERE id = ?", [theme_id])
+        data = ThemeData.model_validate(json.loads(row["data"]))
+        if data.kind != kind:
+            self._db.update("themes", theme_id, data=data.model_copy(update={"kind": kind}).model_dump_json())
+
     def set_scripture(self, theme_id: str | None) -> None:
         """The theme for Bible passages. None goes back to the default theme."""
         if theme_id:
             self.get(theme_id)
+            self._make_kind(theme_id, "scripture")
         self._settings.set("scripture_theme", theme_id or "")
+
+    def set_presentation(self, theme_id: str | None) -> None:
+        """The theme new presentations use. None goes back to the default theme."""
+        if theme_id:
+            self.get(theme_id)
+            self._make_kind(theme_id, "presentation")
+        self._settings.set("presentation_theme", theme_id or "")
 
     def get(self, theme_id: str) -> dict:
         row = self._db.query_one("SELECT * FROM themes WHERE id = ?", [theme_id])
@@ -111,8 +129,14 @@ class ThemeStore:
         return self.get(theme_id)
 
     def set_default(self, theme_id: str) -> None:
-        self.get(theme_id)
-        self._settings.set("default_theme", theme_id)
+        """The theme of its own list that is used when nothing else is chosen."""
+        found = self.get(theme_id)
+        if found["kind"] == "scripture":
+            self.set_scripture(theme_id)
+        elif found["kind"] == "presentation":
+            self.set_presentation(theme_id)
+        else:
+            self._settings.set("default_theme", theme_id)
 
     def delete(self, theme_id: str) -> None:
         self.get(theme_id)
@@ -120,6 +144,8 @@ class ThemeStore:
             raise ThemeInUse("Make another theme the default before deleting this one.")
         if theme_id == self.scripture_id():
             self._settings.set("scripture_theme", "")
+        if theme_id == self.presentation_id():
+            self._settings.set("presentation_theme", "")
         with self._db.transaction():
             self._db.execute(
                 "UPDATE songs SET theme_id = NULL WHERE theme_id = ?", [theme_id]
@@ -143,4 +169,6 @@ class ThemeStore:
             "media": media,
             "is_default": row["id"] == self.default_id(),
             "is_scripture": row["id"] == self.scripture_id(),
+            "is_presentation": row["id"] == self.presentation_id(),
+            "updated_at": row["updated_at"],
         }
