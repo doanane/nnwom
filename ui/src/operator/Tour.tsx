@@ -8,7 +8,7 @@ const SEEN = "nnwom-tour-done";
 const STEPS = [
   { icon: "music", title: "Welcome to Nnwom", lines: ["Songs, pictures and videos on your projector.", "A short tour shows where everything is."] },
   { icon: "search", title: "Find any song", lines: ["Type a title, a singer, or one line you remember.", "Spelling mistakes are forgiven.", "Press F to look on the internet."] },
-  { icon: "book", title: "Scripture in seconds", lines: ["Open the Bible tab and type John 3:16.", "Click verses to choose them, then press Show.", "King James and Basic English are included."] },
+  { icon: "book", title: "Scripture in seconds", lines: ["Press V anywhere, type John 3:16, press Enter.", "Or open the Bible tab and click verses.", "More Bibles are under More available."] },
   { icon: "queue", title: "Build the Schedule", lines: ["Drag songs, pictures and videos in.", "Right-click an item to rename it or add a note.", "Ctrl+S saves it as a .nnwom file."] },
   { icon: "send", title: "Preview, then Go Live", lines: ["Check it in Preview. Press Go Live (Enter).", "Click Live to open the projector screen.", "Black, Clear and Logo are always one click away."] },
   { icon: "timer", title: "Slides that move by themselves", lines: ["Press Auto when the song starts.", "−5s, +5s and Sync keep it in line.", "You can always press Next yourself."] },
