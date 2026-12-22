@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { dragProps } from "./dnd";
+import { useDialogs } from "./dialogState";
 import { Icon } from "./icons";
-import { useOp } from "./store";
 import { EmptyState } from "./SlideRows";
 import { useToast } from "./Toast";
+import { useVerses, type VerseRef } from "./verse";
 
+const MORE = "__more";
 type Version = { id: string; short: string; name: string };
 type Book = { name: string; verses: number[] };
 type Verse = { n: number; text: string };
 type Passage = { version: string; short: string; book: string; chapter: number; reference: string; verses: Verse[]; chapters: number };
 type Hit = { reference: string; text: string };
-type Made = { id: string; title: string; slides: number };
 
 /** The Bible tab: type a verse or a few words, pick the verses, put them on the screen. */
 export function BibleTab() {
-  const op = useOp();
   const { attempt } = useToast();
+  const dialogs = useDialogs();
+  const verses = useVerses();
   const [versions, setVersions] = useState<Version[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
   const [version, setVersion] = useState(() => localStorage.getItem("nnwom-bible") || "kjv");
@@ -33,7 +36,7 @@ export function BibleTab() {
       setBooks(info.books);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [version, dialogs.biblesVersion]);
 
   const load = useCallback(
     async (q: string, ver = version) => {
@@ -68,6 +71,10 @@ export function BibleTab() {
   };
 
   const chooseVersion = (id: string) => {
+    if (id === MORE) {
+      dialogs.open("bibles");
+      return;
+    }
     localStorage.setItem("nnwom-bible", id);
     setVersion(id);
     if (passage) void load(passage.reference, id);
@@ -75,27 +82,15 @@ export function BibleTab() {
 
   const step = (by: number) => passage && void load(`${passage.book} ${passage.chapter + by}`);
 
-  /** The selected verses (or all that are shown) as a presentation. */
-  const make = async (only: [number, number] | null = pick): Promise<Made | null> => {
-    if (!passage) return null;
-    const range = only ? { first: Math.min(...only), last: Math.max(...only) } : {};
-    return (await attempt(() => api<Made>("POST", "/bible/present", { q: `${passage.book} ${passage.chapter}`, version, ...range }))) ?? null;
-  };
-
-  const show = async (only: [number, number] | null = pick) => {
-    const made = await make(only);
-    if (!made) return;
-    await op.previewSong(made.id, 0);
-    await op.liveCommand("goto", { song_id: made.id, slide_index: 0 });
-  };
-  const preview = async () => {
-    const made = await make();
-    if (made) await op.previewSong(made.id, 0);
-  };
-  const schedule = async () => {
-    const made = await make();
-    if (made) await op.schedule([{ song_id: made.id }]);
-  };
+  /** The chosen verses of the chapter shown, or all of it. */
+  const refFor = (only: [number, number] | null = pick): VerseRef => ({
+    q: `${passage!.book} ${passage!.chapter}`,
+    version,
+    ...(only ? { first: Math.min(...only), last: Math.max(...only) } : {}),
+  });
+  const show = (only: [number, number] | null = pick) => passage && void verses.show(refFor(only));
+  const preview = () => passage && void verses.preview(refFor());
+  const schedule = () => passage && void verses.schedule(refFor());
 
   const choose = (n: number, extend: boolean) =>
     setPick((now) => (extend && now ? [now[0], n] : [n, n]));
@@ -107,7 +102,8 @@ export function BibleTab() {
         <div className="bible-left">
           <div className="bar">
             <select id="bible-version" aria-label="Bible" value={version} onChange={(e) => chooseVersion(e.target.value)}>
-              {versions.map((v) => <option key={v.id} value={v.id}>{v.short}</option>)}
+              {versions.map((v) => <option key={v.id} value={v.id} title={v.name}>{v.short}</option>)}
+              <option value={MORE}>More available…</option>
             </select>
             <div className="searchbox">
               <Icon name="search" />
@@ -166,9 +162,9 @@ export function BibleTab() {
                 <h3 id="bible-title">{`${passage.reference} (${passage.short})`}</h3>
                 <button type="button" className="compact" title="Next chapter" aria-label="Next chapter" disabled={passage.chapter >= passage.chapters} onClick={() => step(1)}><Icon name="next" /></button>
                 <span className="spacer" />
-                <button id="bible-show" type="button" className="primary" onClick={() => void show()}><Icon name="send" />Show</button>
-                <button id="bible-preview" type="button" onClick={() => void preview()}>Preview</button>
-                <button id="bible-add" type="button" onClick={() => void schedule()}><Icon name="queue" />Schedule</button>
+                <button id="bible-show" type="button" className="primary" onClick={() => show()}><Icon name="send" />Show</button>
+                <button id="bible-preview" type="button" onClick={preview}>Preview</button>
+                <button id="bible-add" type="button" onClick={schedule}><Icon name="queue" />Schedule</button>
               </div>
               <ol id="bible-verses">
                 {passage.verses.map((v) => (
@@ -176,14 +172,15 @@ export function BibleTab() {
                     key={v.n}
                     className={chosen(v.n) ? "on" : ""}
                     onClick={(e) => choose(v.n, e.shiftKey)}
-                    onDoubleClick={() => { setPick([v.n, v.n]); void show([v.n, v.n]); }}
+                    onDoubleClick={() => { setPick([v.n, v.n]); show([v.n, v.n]); }}
+                    {...dragProps({ verse: JSON.stringify(refFor(chosen(v.n) ? pick : [v.n, v.n])) }, `${passage.reference}:${v.n} (${passage.short})`)}
                   >
                     <span className="n">{v.n}</span>
                     {v.text}
                   </li>
                 ))}
               </ol>
-              <p className="hint">{pick ? "Show uses the chosen verses." : "Click a verse to choose it. Shift-click for more."}</p>
+              <p className="hint">{pick ? "Show uses the chosen verses." : "Click a verse. Shift-click for more. Drag it to the schedule."}</p>
             </>
           )}
         </div>
