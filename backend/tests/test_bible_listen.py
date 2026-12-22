@@ -27,15 +27,21 @@ FILE = Path(__file__).resolve().parents[2] / "data" / "library" / "bible.json.gz
         ("John 3:16-18", "John 3:16-18"),
         ("Jude verse 5", "Jude 1:5"),
         ("song of solomon 2 4", "Song of Solomon 2:4"),
-        ("Revelation chapter one hundred and nineteen verse 105", "Revelation 119:105"),
+        ("Psalm chapter one hundred and nineteen verse 105", "Psalms 119:105"),
         ("john 3 16 and then romans 12 1", "Romans 12:1"),
+        ("Romans 316", "Romans 3:16"),  # speech engines often run the numbers together
+        ("Luke 111", "Luke 1:11"),
+        ("John 316 to 18", "John 3:16-18"),
+        ("Jude 5", "Jude 1:5"),
+        ("turn to galations chapter five verse one", "Galatians 5:1"),  # said badly
+        ("phillipians four thirteen", "Philippians 4:13"),
     ],
 )
 def test_a_place_is_found_in_speech(said, q):
     assert spoken_reference(said)["q"] == q
 
 
-@pytest.mark.parametrize("said", ["", "Psalm 23", "there is 3 of us", "I am 16 years old", "chapter 5 verse 2", "good morning church"])
+@pytest.mark.parametrize("said", ["", "there is 3 of us", "the number 3 is", "galations", "I am 16 years old", "chapter 5 verse 2", "good morning church"])
 def test_ordinary_talk_is_not_a_place(said):
     assert spoken_reference(said) is None
 
@@ -131,3 +137,31 @@ def test_a_twi_bible_downloaded_earlier_gets_its_new_name(tmp_path):
     assert (bible.versions()[0]["short"], bible.versions()[0]["name"]) == ("TK", "Twerɛ Kronkron")
     assert bible.text("twikron")["short"] == "TK"
     assert Bible(None, folder).versions()[0]["short"] == "TK"  # still so after the summary is saved
+
+
+def test_a_chapter_alone_is_verse_one_and_says_so():
+    got = spoken_reference("Psalm 23")
+    assert (got["q"], got["implied"]) == ("Psalms 23:1", True)
+    assert spoken_reference("Psalm 23 verse 4")["implied"] is False
+
+
+def test_the_api_offers_lines_that_are_quoted(client_with_bible):
+    said = "so the lord is my shepherd i shall not want"
+    got = client_with_bible.post("/api/bible/spoken", json={"text": said}).json()
+    assert got["found"] is False and got["matches"][0]["q"] == "Psalms 23:1"
+    assert client_with_bible.post("/api/bible/spoken", json={"text": "good morning church let us pray together"}).json()["matches"] == []
+    placed = client_with_bible.post("/api/bible/spoken", json={"text": "Romans 316"}).json()
+    assert placed["found"] and placed["q"] == "Romans 3:16" and placed["text"]
+
+
+def test_a_note_kept_as_rtf_is_read_as_words():
+    from app.library.bible_import import plain_text
+
+    rtf = r"{\rtf1\ansi {\fonttbl\f0 Courier;} {\colortbl;\red0\green0\blue0;} \f0\b Lockman\'92s Foundation\par Used by permission}"
+    assert " ".join(plain_text(rtf).split()) == "Lockman\u2019s Foundation Used by permission"
+    assert plain_text("Public domain") == "Public domain"
+
+
+def test_asking_first_is_the_usual(client):
+    assert client.get("/api/settings").json()["scripture_confirm"] is True
+    assert client.patch("/api/settings", json={"scripture_confirm": False}).status_code == 200
