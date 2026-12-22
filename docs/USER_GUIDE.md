@@ -91,6 +91,13 @@ church.
 - Tick the box when it is done; **×** removes it.
 - Each day can have its own schedule; **+** makes another one.
 - You can still show anything that is not in it.
+- **Drag a picture or video from Media onto a song** (the middle of its row, which gets an
+  outline) and it becomes that song's background. At the edge of a row it is added to the
+  schedule instead.
+- **File > Use this schedule again today** copies the schedule with its notes, ready to
+  change. Nothing is marked as done.
+- **Settings > General > Save the schedule automatically** keeps a copy a moment after
+  each change. Turn it off to save only when you press Save.
 
 **Saving a schedule.** A schedule is kept as you change it. **File > Save schedule as...**
 (or **Save**, or `Ctrl+S`) opens the Windows *Save* box: choose a folder (a USB drive
@@ -221,6 +228,27 @@ Vamp, Tag, Intro, Ending. `Order:` uses `V1`, `C`, `PC`, `B`, `VP`, `T`, `I`,
 The **⋯** button under the table edits, exports (as a .txt file) or deletes the
 chosen song. Right-clicking a song does the same.
 
+## The Bible
+
+The **Bible** tab puts scripture on the screen.
+
+1. Type a place the way you say it: `john 3:16`, `jn 3:16-18`, `1 cor 13`, `ps 23`,
+   `jude 5`. Press **Enter**. Or type a few words, such as `love one another`, to find
+   the verse. Or choose a book and chapter from the lists.
+2. Click a verse to choose it, **Shift-click** to choose more. With nothing chosen, all
+   the verses shown are used. Double-click a verse to show it at once.
+3. **Show** puts it on the projector, **Preview** looks at it first, **Schedule** adds it
+   to the service.
+
+Each passage becomes a presentation named like `John 3:16-18 (KJV)`, with whole verses
+cut into slides and the reference at the bottom. It uses your default theme, so it looks
+like everything else, and asking again for the same verses updates it instead of making
+a copy. The arrows move to the next or previous chapter.
+
+The **King James Version** and the **Bible in Basic English** come with Nnwom (both public
+domain) and need no internet. Other translations are not included because most are
+copyrighted. To use one, make a presentation and paste the verses.
+
 ## Presentations (sermon notes)
 
 The **Presentations** tab (beside Themes) makes slides for what is preached.
@@ -295,6 +323,10 @@ When you search by a title, Nnwom also looks in Gospel Ghana, so **Akan (Twi)
 songs** are found with their Twi words. The English lines printed under them on that
 site are left out.
 
+Gospel Ghana's website can refuse programs. When it does, Nnwom skips it without an
+error, the lyrics download says so, and the other sites and the catalog still work. If
+that happens, Twi songs can still be added with **Import** or typed with **New song**.
+
 ### Search
 
 1. Press `F`, type the title, the singer, or **any line you remember from the
@@ -354,7 +386,7 @@ then follows the song, and the Live panel shows `Next in 6s`.
 - **Synced timing** (best): for most songs the free lyrics service holds the time of
   every line of the recording. Nnwom finds it by itself the first time Auto is
   used on a song (internet needed), keeps it on the laptop, and matches it to your
-  slides, whatever the lines per slide. Songs saved with **Settings > Gospel library
+  slides, whatever the lines per slide. Songs saved with **Settings > Song library
   > Download lyrics** already have it. The Live panel says *synced timing*.
 - **Estimated timing**: with no internet or no timing found, Nnwom works it out from
   the words (about 1.2 seconds a line plus 0.6 of a second a word, with pauses at commas,
