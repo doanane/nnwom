@@ -1,14 +1,16 @@
 """The Bible: find a passage, search the words, make slides of it, and add more Bibles."""
 
+import json
 import re
 
-from fastapi import HTTPException, Query, Request
+from fastapi import HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from app.api import operator_router
 from app.library.bible import ALIASES, label, slides_for
 from app.library.bible_import import BibleFileError, MAX_BYTES, parse_bible
 from app.library.bible_online import OnlineError
+from app.library.spoken import spoken_reference
 from app.library.messages import build_message
 from app.presentation.themes import ThemeNotFound
 from app.services import Services, ServicesDep
@@ -21,6 +23,11 @@ class Present(BaseModel):
     version: str = Field(default="kjv", max_length=40)
     first: int | None = Field(default=None, ge=1, le=200)  # a part of the passage shown
     last: int | None = Field(default=None, ge=1, le=200)
+
+
+class Spoken(BaseModel):
+    text: str = Field(max_length=2000)
+    version: str = Field(default="kjv", max_length=40)
 
 
 class Install(BaseModel):
@@ -101,7 +108,43 @@ def present(body: Present, s: ServicesDep):
     return present_passage(s, body.q, body.version, body.first, body.last)
 
 
+@router.post("/bible/spoken")
+def spoken(body: Spoken, s: ServicesDep):
+    """The Bible place a speaker named in `text`, if any: "Exodus chapter 5 verse 2"."""
+    said = spoken_reference(body.text)
+    if not said or not s.bible.versions():
+        return {"found": False}
+    found = s.bible.lookup(said["q"], body.version)
+    if not found:
+        return {"found": False}
+    numbers = [v["n"] for v in found["verses"] if said["first"] <= v["n"] <= said["last"]]
+    if not numbers:
+        return {"found": False}
+    first, last = numbers[0], numbers[-1]
+    return {
+        "found": True,
+        "q": f"{found['book']} {found['chapter']}:{first}" + (f"-{last}" if last > first else ""),
+        "reference": label(found["book"], found["chapter"], first, last),
+        "version": body.version,
+        "first": first,
+        "last": last,
+    }
+
+
 # ------------------------------------------------------------- more Bibles
+
+
+@router.get("/bible/find")
+def find_status(s: ServicesDep):
+    """How the search for Bible files on this computer is going."""
+    return s.bible_finder.status()
+
+
+@router.post("/bible/find", status_code=202)
+def find_start(s: ServicesDep):
+    """Look through this computer for Bible files and add them, in the background."""
+    s.bible_finder.start()
+    return s.bible_finder.status()
 
 
 @router.get("/bible/available")
@@ -158,7 +201,11 @@ async def import_file(name: str, request: Request, s: ServicesDep, short: str = 
     except BibleFileError as error:
         raise HTTPException(422, str(error)) from error
     stem = re.sub(r"Bible$", "", re.sub(r"\.[A-Za-z0-9]+$", "", name.replace("\\", "/").rsplit("/", 1)[-1]), flags=re.I)
-    return _keep(s, parsed, short or parsed.get("short") or stem or parsed["name"], parsed.get("language", ""))
+    name = name.replace("\\", "/").rsplit("/", 1)[-1]
+    same = next((v for v in s.bible.versions() if v["file"].lower() == name.lower()), None)
+    if same:
+        return Response(json.dumps(same), status_code=200, media_type="application/json")  # already here
+    return _keep(s, parsed, short or parsed.get("short") or stem or parsed["name"], parsed.get("language", ""), name)
 
 
 @router.delete("/bible/versions/{version}", status_code=204)
