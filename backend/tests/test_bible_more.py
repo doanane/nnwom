@@ -234,7 +234,7 @@ def test_an_easyworship_bible_file_is_read():
 
 
 def test_old_easyworship_files_and_junk_are_refused_kindly():
-    with pytest.raises(BibleFileError, match="old EasyWorship"):
+    with pytest.raises(BibleFileError, match="older format"):
         parse_bible(b"EasyWorship Bible Text\x1a\x02" + b"\0" * 100, "niv.ewb")
     with pytest.raises(BibleFileError):
         parse_bible(b"SQLite format 3\x00" + b"junk" * 50, "x.ewb")

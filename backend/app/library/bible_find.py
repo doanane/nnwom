@@ -134,7 +134,7 @@ class Finder:
             self._set(added=self._state["added"] + 1)
             self._on_added()
         except BibleFileError as error:
-            key = "old" if "old EasyWorship" in str(error) else "failed"
+            key = "old" if "older format" in str(error) else "failed"
             self._set(**{key: self._state[key] + 1})
         except OSError:
             self._set(failed=self._state["failed"] + 1)
