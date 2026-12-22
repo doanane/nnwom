@@ -8,6 +8,7 @@ from app.api import operator_router
 from app.core.models import MessageIn, MessageNew, MessageImport
 from app.library.message_templates import template_list, template_slides
 from app.library.messages import MAX_SLIDES, build_message
+from app.presentation.themes import ThemeNotFound
 from app.services import ServicesDep
 
 router = operator_router()
@@ -32,6 +33,13 @@ def create_message(body: MessageNew, s: ServicesDep):
         raise HTTPException(404, "There is no such template.")
     song, design = build_message(body.title or "New presentation", slides)
     song_id = s.songs.create(song, design=design)
+    theme = s.themes.presentation_id()
+    if theme:
+        try:
+            s.themes.get(theme)
+            s.songs.set_style(song_id, {"theme_id": theme})
+        except ThemeNotFound:
+            pass
     s.hub.publish({"type": "songs"})
     return s.message_detail(song_id)
 
