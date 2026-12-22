@@ -95,6 +95,7 @@ def prepare(number: str) -> None:
         ROOT / "data" / "library" / "songs.jsonl.gz",
         PREPARED / "library" / "songs.jsonl.gz",
     )
+    shutil.copy2(ROOT / "data" / "library" / "bible.json.gz", PREPARED / "library" / "bible.json.gz")
     if WITH_MODEL:
         target = PREPARED / "models" / MODEL.name
         target.mkdir(parents=True)
