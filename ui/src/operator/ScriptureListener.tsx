@@ -1,21 +1,25 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { api } from "./api";
+import { Icon } from "./icons";
 import { listen } from "./listenEngine";
 import { useOp } from "./store";
 import { useToast } from "./Toast";
 import { useVerses } from "./verse";
 
 type Engines = { browser_ok: boolean; whisper_installed: boolean; mic: string };
-type Spoken = { found: boolean; q?: string; reference?: string; first?: number; last?: number };
+type Match = { q: string; reference: string; text: string; first: number; last: number; version: string };
+type Spoken = Partial<Match> & { found: boolean; implied?: boolean; matches: Match[] };
+
+/** A place that was heard, waiting to be shown. */
+export type Heard = { listening: boolean; words: string; pending: Match[] };
 
 const SESSION = 10 * 60_000; // the microphone session is renewed after this long
-const PAUSE = 900; // this long after the last word, a place is taken as said
+const PAUSE = 900; // this long after the last word, what was said is looked at
 const SAME = 20_000; // the same place said again within this time is not shown twice
 const KEEP = 40; // words looked at
+const QUOTE_AT = 6; // words needed before a quotation is looked for
 
-/** What the listener has heard, for the Bible tab to show. */
-type Heard = { listening: boolean; words: string };
-let heard: Heard = { listening: false, words: "" };
+let heard: Heard = { listening: false, words: "", pending: [] };
 const watchers = new Set<() => void>();
 const update = (change: Partial<Heard>) => {
   heard = { ...heard, ...change };
@@ -30,22 +34,37 @@ export const useHeard = () =>
     () => heard,
   );
 
-/** With the setting on, a Bible place said aloud ("Exodus chapter 5 verse 2") goes on the screen. */
+/**
+ * With the setting on, Nnwom listens for Bible places said aloud ("Exodus chapter 5 verse 2",
+ * "John 316") and for lines quoted from scripture. What it hears is offered in a small panel;
+ * with automatic showing on, a named place goes on the screen at once.
+ */
 export function ScriptureListener() {
   const op = useOp();
   const { toast } = useToast();
   const verses = useVerses();
   const on = Boolean(op.settings?.scripture_listen);
-  const latest = useRef({ verses, toast });
-  latest.current = { verses, toast };
+  const ask = op.settings?.scripture_confirm !== false;
+  const latest = useRef({ verses, toast, ask });
+  latest.current = { verses, toast, ask };
+  const shownAt = useRef({ q: "", at: 0 });
+  const pending = useHeard().pending;
+
+  const accept = async (match: Match, how: "show" | "preview") => {
+    update({ pending: heard.pending.filter((m) => m.q !== match.q), words: "" });
+    shownAt.current = { q: match.q, at: Date.now() };
+    await latest.current.verses[how]({ q: match.q, version: match.version, first: match.first, last: match.last });
+  };
 
   useEffect(() => {
-    if (!on) return;
+    if (!on) {
+      update({ pending: [] });
+      return;
+    }
     let alive = true;
     let stop: (() => void) | null = null;
     let timer: number | undefined;
     let consumed = 0; // words already dealt with
-    let before = { q: "", at: 0 };
     let blocked = false;
 
     const look = async (all: string[]) => {
@@ -59,21 +78,32 @@ export function ScriptureListener() {
         return;
       }
       if (!alive) return;
-      if (!said.found || !said.q) {
-        if (all.length - consumed > KEEP) consumed = all.length - 12; // plain talk is let go
+      if (said.found && said.q) {
+        const match = { q: said.q, reference: said.reference ?? said.q, text: said.text ?? "", first: said.first ?? 1, last: said.last ?? 1, version };
+        // "Psalm 23" may be followed by "verse 4": wait a little before letting those words go.
+        if (!said.implied || all.length - consumed > 12) consumed = all.length;
+        if (match.q === shownAt.current.q && Date.now() - shownAt.current.at < SAME) return;
+        if (latest.current.ask) {
+          update({ pending: [match, ...heard.pending.filter((m) => m.q !== match.q)].slice(0, 5), words: "" });
+        } else {
+          latest.current.toast(`Showing ${match.reference}`);
+          update({ pending: [], words: "" });
+          await accept(match, "show");
+        }
         return;
       }
-      consumed = all.length;
-      if (said.q === before.q && Date.now() - before.at < SAME) return;
-      before = { q: said.q, at: Date.now() };
-      latest.current.toast(`Showing ${said.reference ?? said.q}`);
-      await latest.current.verses.show({ q: said.q, version, first: said.first, last: said.last });
+      if (said.matches.length && tail.split(" ").length >= QUOTE_AT) {
+        consumed = all.length;
+        update({ pending: said.matches.filter((m) => m.q !== shownAt.current.q).slice(0, 5), words: "" });
+        return;
+      }
+      if (all.length - consumed > KEEP) consumed = all.length - 12; // plain talk is let go
     };
 
     const onWords = (text: string) => {
       const all = text.trim().split(/\s+/).filter(Boolean);
       if (all.length < consumed) consumed = all.length; // the engine reworded what it had heard
-      update({ words: all.slice(-10).join(" ") });
+      update({ words: all.slice(consumed).slice(-10).join(" ") });
       window.clearTimeout(timer);
       timer = window.setTimeout(() => void look(all), PAUSE);
     };
@@ -126,5 +156,32 @@ export function ScriptureListener() {
     };
   }, [on]);
 
-  return null;
+  if (!on || !pending.length) return null;
+  return (
+    <div id="heard-panel" role="region" aria-label="Heard in the message">
+      <div className="head">
+        <Icon name="mic" />
+        <span>{pending[0].text && pending.length > 1 ? "Is it one of these?" : "Heard"}</span>
+        <span className="spacer" />
+        <button type="button" className="compact" aria-label="Dismiss" title="Dismiss" onClick={() => update({ pending: [] })}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <ul>
+        {pending.map((m) => (
+          <li key={m.q}>
+            <div className="what">
+              <strong>{m.reference}</strong>
+              <span className="short">{m.version.toUpperCase()}</span>
+              {m.text && <p>{m.text}</p>}
+            </div>
+            <button type="button" className="primary" onClick={() => void accept(m, "show")}>
+              <Icon name="send" />Show
+            </button>
+            <button type="button" onClick={() => void accept(m, "preview")}>Preview</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
