@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag such as v1.19.0 and this builds Nnwom for Windows, macOS and
+# Push a tag such as v1.20.0 and this builds Nnwom for Windows, macOS and
 # Linux and attaches the files to a GitHub release with that name.
 on:
   push:
