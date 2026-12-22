@@ -50,7 +50,7 @@ export function ScriptureListener() {
   const shownAt = useRef({ q: "", at: 0 });
   const pending = useHeard().pending;
 
-  const accept = async (match: Match, how: "show" | "preview") => {
+  const accept = async (match: Match, how: "show" | "preview" | "schedule") => {
     update({ pending: heard.pending.filter((m) => m.q !== match.q), words: "" });
     shownAt.current = { q: match.q, at: Date.now() };
     await latest.current.verses[how]({ q: match.q, version: match.version, first: match.first, last: match.last });
@@ -179,6 +179,9 @@ export function ScriptureListener() {
               <Icon name="send" />Show
             </button>
             <button type="button" onClick={() => void accept(m, "preview")}>Preview</button>
+            <button type="button" className="compact" title="Add to the schedule for later" aria-label="Add to the schedule" onClick={() => void accept(m, "schedule")}>
+              <Icon name="queue" />
+            </button>
           </li>
         ))}
       </ul>
