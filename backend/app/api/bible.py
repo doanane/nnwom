@@ -1,64 +1,49 @@
-"""The Bible: find a passage, search the words, and make slides of it."""
+"""The Bible: find a passage, search the words, make slides of it, and add more Bibles."""
 
-from fastapi import HTTPException
+import re
+
+from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api import operator_router
 from app.library.bible import label, slides_for
+from app.library.bible_import import BibleFileError, MAX_BYTES, parse_bible
+from app.library.bible_online import OnlineError
 from app.library.messages import build_message
-from app.services import ServicesDep
+from app.presentation.themes import ThemeNotFound
+from app.services import Services, ServicesDep
 
 router = operator_router()
 
 
 class Present(BaseModel):
     q: str = Field(min_length=1, max_length=80)
-    version: str = Field(default="kjv", max_length=10)
+    version: str = Field(default="kjv", max_length=40)
     first: int | None = Field(default=None, ge=1, le=200)  # a part of the passage shown
     last: int | None = Field(default=None, ge=1, le=200)
 
 
-def _bible(s, version: str):
+class Install(BaseModel):
+    file: str = Field(min_length=1, max_length=80)
+
+
+def _bible(s: Services):
     """The Bible, or a plain error when this copy has none."""
     if not s.bible.versions():
         raise HTTPException(404, "There is no Bible in this copy of Nnwom.")
     return s.bible
 
 
-@router.get("/bible")
-def bible_books(s: ServicesDep, version: str = "kjv"):
-    """The translations, and the books of the chosen one with their verse counts."""
-    versions = s.bible.versions()
-    if not versions:
-        return {"versions": [], "books": []}
-    return {"versions": versions, "books": s.bible.books(version)}
-
-
-@router.get("/bible/passage")
-def passage(s: ServicesDep, q: str, version: str = "kjv"):
-    found = _bible(s, version).lookup(q, version)
-    if not found:
-        raise HTTPException(404, "That is not a place in the Bible. Try John 3:16.")
-    return found
-
-
-@router.get("/bible/search")
-def search(s: ServicesDep, q: str, version: str = "kjv"):
-    return _bible(s, version).search(q, version)
-
-
-@router.post("/bible/present")
-def present(body: Present, s: ServicesDep):
+def present_passage(s: Services, q: str, version: str, first: int | None = None, last: int | None = None) -> dict:
     """Make (or refresh) a presentation of a passage, ready to show or schedule.
 
-    It takes the church's usual theme, so scripture looks like everything else."""
-    bible = _bible(s, body.version)
-    found = bible.lookup(body.q, body.version)
+    A new one takes the theme chosen for scripture, so passages look like each other."""
+    bible = _bible(s)
+    found = bible.lookup(q, version)
     if not found:
         raise HTTPException(404, "That is not a place in the Bible. Try John 3:16.")
-    if body.first:
-        last = body.last or body.first
-        found["verses"] = [v for v in found["verses"] if body.first <= v["n"] <= last]
+    if first:
+        found["verses"] = [v for v in found["verses"] if first <= v["n"] <= (last or first)]
         if not found["verses"]:
             raise HTTPException(422, "Those verses are not in this passage.")
         found["reference"] = label(found["book"], found["chapter"], found["verses"][0]["n"], found["verses"][-1]["n"])
@@ -72,5 +57,98 @@ def present(body: Present, s: ServicesDep):
         s.refresh_if_live(song_id)
     else:
         song_id = s.songs.create(song, design=design)
+        theme = s.themes.scripture_id()
+        if theme:
+            try:
+                s.themes.get(theme)
+                s.songs.set_style(song_id, {"theme_id": theme})
+            except ThemeNotFound:
+                pass
     s.hub.publish({"type": "songs"})
     return {"id": song_id, "title": title, "slides": len(slides)}
+
+
+@router.get("/bible")
+def bible_books(s: ServicesDep, version: str = "kjv"):
+    """The translations, and the books of the chosen one with their verse counts."""
+    versions = s.bible.versions()
+    if not versions:
+        return {"versions": [], "books": []}
+    return {"versions": versions, "books": s.bible.books(version)}
+
+
+@router.get("/bible/passage")
+def passage(s: ServicesDep, q: str, version: str = "kjv"):
+    found = _bible(s).lookup(q, version)
+    if not found:
+        raise HTTPException(404, "That is not a place in the Bible. Try John 3:16.")
+    return found
+
+
+@router.get("/bible/search")
+def search(s: ServicesDep, q: str, version: str = "kjv"):
+    return _bible(s).search(q, version)
+
+
+@router.post("/bible/present")
+def present(body: Present, s: ServicesDep):
+    return present_passage(s, body.q, body.version, body.first, body.last)
+
+
+# ------------------------------------------------------------- more Bibles
+
+
+@router.get("/bible/available")
+def available(s: ServicesDep):
+    """Bibles to download, each marked with whether it is already here."""
+    have = {v["short"] for v in s.bible.versions()} | {v["name"] for v in s.bible.versions()}
+    try:
+        found = s.bible_catalog.available()
+    except OnlineError as error:
+        raise HTTPException(502, str(error)) from error
+    return [{**e, "installed": e["name"] in have or e["short"] in have} for e in found]
+
+
+def _keep(s: Services, parsed: dict, short: str, language: str = "") -> dict:
+    added = s.bible.add(parsed["name"], parsed["books"], short=short, language=language)
+    s.hub.publish({"type": "bibles"})
+    return added
+
+
+@router.post("/bible/install", status_code=201)
+def install(body: Install, s: ServicesDep):
+    """Download one of the listed Bibles and keep it."""
+    try:
+        raw, info = s.bible_catalog.download(body.file)
+        parsed = parse_bible(raw, body.file)
+    except OnlineError as error:
+        raise HTTPException(502, str(error)) from error
+    except BibleFileError as error:
+        raise HTTPException(422, str(error)) from error
+    parsed["name"] = info["name"]
+    return _keep(s, parsed, info["short"], info["language"])
+
+
+@router.put("/bible/import", status_code=201)
+async def import_file(name: str, request: Request, s: ServicesDep, short: str = ""):
+    """Keep a Bible the church has on its own computer."""
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > MAX_BYTES:
+            raise HTTPException(413, "That file is too large for a Bible.")
+    try:
+        parsed = parse_bible(bytes(raw), name)
+    except BibleFileError as error:
+        raise HTTPException(422, str(error)) from error
+    stem = re.sub(r"Bible$", "", re.sub(r"\.[A-Za-z0-9]+$", "", name.replace("\\", "/").rsplit("/", 1)[-1]), flags=re.I)
+    return _keep(s, parsed, short or stem or parsed["name"])
+
+
+@router.delete("/bible/versions/{version}", status_code=204)
+def remove(version: str, s: ServicesDep):
+    try:
+        s.bible.remove(version)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    s.hub.publish({"type": "bibles"})
