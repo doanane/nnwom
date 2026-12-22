@@ -126,6 +126,7 @@ class SiteFinder:
         self._pause = pause
         self._index: list[dict] = []
         self._index_at = 0.0
+        self._ghospel_off_until = 0.0  # Gospel Ghana turned us away: leave it alone for a while
 
     def search(self, text: str) -> tuple[list[dict], list[str]]:
         """Songs from the sites and what went wrong on the way.
@@ -233,7 +234,17 @@ class SiteFinder:
     def ghospel_titles(self) -> list[dict]:
         """Every song Gospel Ghana has: {"t": title, "u": address, "c": group}."""
         if not self._index or time.monotonic() - self._index_at > _INDEX_FOR:
-            rows = json.loads(self._fetch(f"{GHOSPEL}/search-index.json"))
+            if time.monotonic() < self._ghospel_off_until:
+                return []
+            try:
+                rows = json.loads(self._fetch(f"{GHOSPEL}/search-index.json"))
+            except urllib.error.HTTPError as error:
+                if error.code not in (401, 403):
+                    raise
+                # The site's protection refuses programs. That is its choice: no error on the
+                # screen, and no more tries for an hour.
+                self._ghospel_off_until = time.monotonic() + _INDEX_FOR
+                return []
             self._index = [r for r in rows if isinstance(r, dict) and r.get("t") and r.get("u")]
             self._index_at = time.monotonic()
         return self._index
