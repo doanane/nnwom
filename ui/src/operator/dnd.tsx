@@ -8,6 +8,7 @@ export const TYPES = {
   media: "application/x-nnwom-media",
   theme: "application/x-nnwom-theme",
   online: "application/x-nnwom-online", // a search result not saved yet
+  verse: "application/x-nnwom-verse", // a Bible passage: JSON of {q, version, first, last}
   files: "Files",
 } as const;
 
