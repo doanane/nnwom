@@ -84,7 +84,7 @@ export function UpdatesProvider({ children }: { children: ReactNode }) {
               <div>
                 <p className="update-title">A new version of Nnwom is available!</p>
                 <p>
-                  Nnwom {offer.latest} is now available — you have {offer.current}.{" "}
+                  Nnwom {offer.latest} is available. You have {offer.current}.{" "}
                   {started ? "" : "Would you like to download it now?"}
                 </p>
               </div>
