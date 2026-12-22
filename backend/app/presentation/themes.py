@@ -76,6 +76,15 @@ class ThemeStore:
         rows = self._db.query("SELECT * FROM themes ORDER BY created_at, rowid")
         return [self._view(row) for row in rows]
 
+    def scripture_id(self) -> str:
+        return self._settings.get("scripture_theme")
+
+    def set_scripture(self, theme_id: str | None) -> None:
+        """The theme for Bible passages. None goes back to the default theme."""
+        if theme_id:
+            self.get(theme_id)
+        self._settings.set("scripture_theme", theme_id or "")
+
     def get(self, theme_id: str) -> dict:
         row = self._db.query_one("SELECT * FROM themes WHERE id = ?", [theme_id])
         if row is None:
@@ -109,6 +118,8 @@ class ThemeStore:
         self.get(theme_id)
         if theme_id == self.default_id():
             raise ThemeInUse("Make another theme the default before deleting this one.")
+        if theme_id == self.scripture_id():
+            self._settings.set("scripture_theme", "")
         with self._db.transaction():
             self._db.execute(
                 "UPDATE songs SET theme_id = NULL WHERE theme_id = ?", [theme_id]
@@ -131,4 +142,5 @@ class ThemeStore:
             **data,
             "media": media,
             "is_default": row["id"] == self.default_id(),
+            "is_scripture": row["id"] == self.scripture_id(),
         }
