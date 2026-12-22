@@ -37,7 +37,7 @@ export type MediaItem = {
   size?: number;
 };
 
-export type ThemeRow = Theme & { id: string; name: string; is_default: boolean };
+export type ThemeRow = Theme & { id: string; name: string; is_default: boolean; is_scripture?: boolean };
 
 export type SetlistItem = {
   id: string;
