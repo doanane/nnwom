@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.20.0";
-export const SHA256 = "9e8fc4e7e578c850673afb0c68b4dea346affa0f120e61d861b3c9bd1619abd6";
+export const VERSION = "1.21.0";
+export const SHA256 = "658561656c446b160c6a94710e10ee1642e96931c1eea560f06cff6bd830f8fc";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
@@ -27,6 +27,22 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.21.0",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "Say Exodus chapter 5 verse 2 and the verse appears on the screen.",
+          "Your EasyWorship Bibles are found and added for you, and many Bibles stay fast.",
+          "A Bible table you can widen and sort, like EasyWorship's.",
+          "Song, Scripture and Presentation themes, each with its own default.",
+          "Right-click media and choose Copy to Theme.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.20.0",
     when: "December 2026",
