@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
+import struct
 import xml.etree.ElementTree as ET
+import zlib
 
 MAX_BYTES = 40 * 1024 * 1024
 
@@ -128,12 +131,72 @@ def _from_lines(text: str) -> tuple[str, dict, dict]:
     return "", store, {}
 
 
+def _unmangle(text: str) -> str:
+    """Some files hold UTF-8 that was read as Windows-1252 once too often ("â€œ" for a quote)."""
+    if text.isascii():
+        return text
+    try:
+        fixed = text.encode("cp1252").decode("utf-8")
+    except (UnicodeError, ValueError):
+        return text
+    return fixed if len(fixed) < len(text) else text
+
+
+def _from_ewb(raw: bytes) -> tuple[str, dict, dict]:
+    """An EasyWorship Bible file: a small database with a zipped text for each book.
+
+    Each verse has an 8-byte entry whose second number holds, shifted by 10 bits, where
+    the next verse starts in the book's text."""
+    try:
+        db = sqlite3.connect(":memory:")
+        db.deserialize(raw)
+        head = db.execute("SELECT name, abbrev_name, lang_code, copyright, license FROM header").fetchone()
+        books = db.execute("SELECT b.name, b.book_info, b.verse_info, s.stream FROM books b JOIN streams s ON s.rowid = b.rowid ORDER BY b.rowid").fetchall()
+    except (sqlite3.Error, ValueError) as error:
+        raise BibleFileError("This is not a Bible file Nnwom can read.") from error
+    from app.library.bible import book_index  # here, because the Bible module uses this one
+
+    store: dict[int, dict[int, dict[int, str]]] = {}
+    for position, (name, info, entries, stream) in enumerate(books):
+        found = book_index(name, list(BOOKS))
+        number = position + 1 if len(books) == len(BOOKS) else (found + 1 if found is not None else 0)
+        if not 1 <= number <= len(BOOKS):
+            continue
+        try:
+            text = _unmangle(zlib.decompress(stream)[2:].decode("utf-8", errors="replace"))
+            count_all = len(entries) // 8
+            starts = [0] + [struct.unpack_from("<I", entries, 8 + 8 * i)[0] >> 10 for i in range(count_all - 1)]
+        except (zlib.error, struct.error) as error:
+            raise BibleFileError("This Bible file is damaged.") from error
+        starts.append(len(text))
+        verse = 0
+        # A book of one chapter has no list of chapters: all its verses are in chapter 1.
+        for chapter, count in enumerate(list(info[1:]) or [count_all], 1):
+            for v in range(1, count + 1):
+                if verse + 1 >= len(starts):
+                    break
+                words = _clean(re.sub(r"[\[\]]", "", text[starts[verse]:starts[verse + 1]]))
+                _put(store, number, chapter, v, words)
+                verse += 1
+    name, short, language, copyright, license_ = head
+    meta = {
+        "full": name, "short": short, "language": language,
+        "copyright": _clean(copyright or license_ or "")[:300], "site": "",
+    }
+    return name, store, meta
+
+
 def parse_bible(raw: bytes, filename: str = "") -> dict:
     """{"name", "books": [{"name", "chapters": [[verse, ...], ...]}]} from the bytes of a file."""
     if not raw.strip():
         raise BibleFileError("That file is empty.")
     if len(raw) > MAX_BYTES:
         raise BibleFileError("That file is too large for a Bible.")
+    if raw.startswith(b"EasyWorship Bible Text"):
+        raise BibleFileError("This is an old EasyWorship Bible format that Nnwom cannot read. Newer downloads of the same Bible usually work.")
+    if raw.startswith(b"SQLite format 3\x00"):
+        name, store, meta = _from_ewb(raw)
+        return _finish(name, store, meta, filename)
     text = _decode(raw).lstrip("\ufeff")
     start = text.lstrip()[:1]
     if start == "<":
@@ -142,6 +205,10 @@ def parse_bible(raw: bytes, filename: str = "") -> dict:
         name, store, meta = _from_json(text)
     else:
         name, store, meta = _from_lines(text)
+    return _finish(name, store, meta, filename)
+
+
+def _finish(name: str, store: dict, meta: dict, filename: str) -> dict:
     books = []
     for number in sorted(store):
         chapters = store[number]
