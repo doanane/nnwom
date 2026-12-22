@@ -86,66 +86,144 @@ class Reference:
     last: int | None
 
 
+def _summary(v: dict) -> dict:
+    """What the lists need to know about a Bible, without its text."""
+    return {
+        "id": v["id"],
+        "short": v["short"],
+        "name": v["name"],
+        "language": v.get("language", ""),
+        "builtin": bool(v.get("builtin")),
+        "full": v.get("full", v["name"]),
+        "copyright": v.get("copyright", "Public domain" if v.get("builtin") else ""),
+        "site": v.get("site", ""),
+        "file": v.get("file", ""),
+        "books": len(v["books"]),
+        "verses": sum(len(c) for b in v["books"] for c in b["chapters"]),
+        "old": any(b["name"] in OLD for b in v["books"]),
+        "new": any(b["name"] not in OLD for b in v["books"]),
+    }
+
+
+def _ordered(versions: list[dict]) -> list[dict]:
+    """The two that come with the app first, then the others by their short name."""
+    return [v for v in versions if v["builtin"]] + sorted(
+        (v for v in versions if not v["builtin"]), key=lambda v: v["short"].lower()
+    )
+
+
+KEPT = 3  # Bibles added later are read from disk when needed; this many stay in memory
+
+
 class Bible:
+    """The Bibles that come with the app, and any number added later.
+
+    Each added Bible is one file with a small summary beside it, so listing fifty Bibles reads
+    fifty small files; a Bible's text is read only when it is opened."""
+
     def __init__(self, path: Path | None, folder: Path | None = None) -> None:
         self._path = path  # the Bibles that come with the app
         self._folder = folder  # the ones added later, a file each
-        self._lock = threading.Lock()
-        self._versions: list[dict] | None = None
+        self._lock = threading.RLock()
+        self._index: list[dict] | None = None  # summaries, in order
+        self._texts: dict[str, dict] = {}  # opened Bibles, the latest last
         self._lower: dict[str, list[tuple[int, int, int, str]]] = {}
 
     # ------------------------------------------------------------ loading
 
-    def _load(self) -> list[dict]:
+    def _builtin(self) -> list[dict]:
+        versions: list[dict] = []
+        if self._path and self._path.is_file():
+            with gzip.open(self._path, "rt", encoding="utf-8") as f:
+                versions = json.load(f)["versions"]
+            for version in versions:  # the Basic English text marks notes with *
+                version["builtin"] = True
+                for book in version["books"]:
+                    book["chapters"] = [[v.replace("*", "").strip() for v in c] for c in book["chapters"]]
+        return versions
+
+    def _read(self, ident: str) -> dict | None:
+        """One added Bible's whole text, or None when its file cannot be read."""
+        if not self._folder:
+            return None
+        try:
+            with gzip.open(self._folder / f"{ident}.json.gz", "rt", encoding="utf-8") as f:
+                data = json.load(f)
+            return data if data["books"] else None
+        except (OSError, ValueError, KeyError):
+            return None  # a damaged file must not hide the other Bibles
+
+    def _build_index(self) -> list[dict]:
+        found: list[dict] = []
+        for version in self._builtin():
+            self._texts[version["id"]] = version  # these two stay in memory
+            found.append(_summary(version))
+        if self._folder and self._folder.is_dir():
+            taken = {v["id"] for v in found}
+            for file in sorted(self._folder.glob("*.json.gz")):
+                ident = file.name[: -len(".json.gz")]
+                if ident in taken:
+                    continue
+                side = self._folder / f"{ident}.meta.json"
+                summary = None
+                try:
+                    summary = json.loads(side.read_text(encoding="utf-8"))
+                    if summary["id"] != ident or summary["verses"] < 1:
+                        summary = None
+                except (OSError, ValueError, KeyError):
+                    summary = None
+                if summary is None:  # added by an older version: read it once and keep a summary
+                    data = self._read(ident)
+                    if data is None:
+                        continue
+                    summary = _summary(data)
+                    self._remember(ident, data)
+                    self._write_summary(summary)
+                found.append(summary)
+        return _ordered(found)
+
+    def _write_summary(self, summary: dict) -> None:
+        try:
+            (self._folder / f"{summary['id']}.meta.json").write_text(  # type: ignore[operator]
+                json.dumps(summary, ensure_ascii=False), encoding="utf-8"
+            )
+        except OSError:
+            pass  # it is rebuilt next time
+
+    def _remember(self, ident: str, data: dict) -> None:
+        self._texts.pop(ident, None)
+        self._texts[ident] = data
+        opened = [i for i, d in self._texts.items() if not d.get("builtin")]
+        for old in opened[:-KEPT]:
+            self._texts.pop(old, None)
+            self._lower.pop(old, None)
+
+    def _summaries(self) -> list[dict]:
         with self._lock:
-            if self._versions is None:
-                versions: list[dict] = []
-                if self._path and self._path.is_file():
-                    with gzip.open(self._path, "rt", encoding="utf-8") as f:
-                        versions = json.load(f)["versions"]
-                    for version in versions:  # the Basic English text marks notes with *
-                        version["builtin"] = True
-                        for book in version["books"]:
-                            book["chapters"] = [[v.replace("*", "").strip() for v in c] for c in book["chapters"]]
-                if self._folder and self._folder.is_dir():
-                    for file in sorted(self._folder.glob("*.json.gz")):
-                        try:
-                            with gzip.open(file, "rt", encoding="utf-8") as f:
-                                added = json.load(f)
-                            if added["id"] not in {v["id"] for v in versions} and added["books"]:
-                                versions.append(added)
-                        except (OSError, ValueError, KeyError):
-                            continue  # a damaged file must not hide the other Bibles
-                self._versions = versions
-            return self._versions
+            if self._index is None:
+                self._index = self._build_index()
+            return self._index
 
     def versions(self) -> list[dict]:
-        return [
-            {
-                "id": v["id"],
-                "short": v["short"],
-                "name": v["name"],
-                "language": v.get("language", ""),
-                "builtin": bool(v.get("builtin")),
-                "full": v.get("full", v["name"]),
-                "copyright": v.get("copyright", "Public domain" if v.get("builtin") else ""),
-                "site": v.get("site", ""),
-                "file": v.get("file", ""),
-                "books": len(v["books"]),
-                "verses": sum(len(c) for b in v["books"] for c in b["chapters"]),
-                "old": any(b["name"] in OLD for b in v["books"]),
-                "new": any(b["name"] not in OLD for b in v["books"]),
-            }
-            for v in self._load()
-        ]
+        return list(self._summaries())
 
     def _version(self, ident: str) -> dict:
-        found = {v["id"]: v for v in self._load()}
-        if ident in found:
-            return found[ident]
-        if found:
-            return next(iter(found.values()))
-        raise LookupError("There is no Bible in this copy of Nnwom.")
+        with self._lock:
+            known = {v["id"] for v in self._summaries()}
+            if ident not in known:
+                if not known:
+                    raise LookupError("There is no Bible in this copy of Nnwom.")
+                ident = self._summaries()[0]["id"]
+            if ident in self._texts:
+                data = self._texts[ident]
+                if not data.get("builtin"):
+                    self._remember(ident, data)  # used just now
+                return data
+            data = self._read(ident)
+            if data is None:
+                raise LookupError("That Bible could not be read.")
+            self._remember(ident, data)
+            return data
 
     # ------------------------------------------------------ add and remove
 
@@ -155,31 +233,36 @@ class Bible:
             raise LookupError("This copy of Nnwom cannot keep more Bibles.")
         name = name.strip()[:80] or "My Bible"
         short = re.sub(r"[^\w-]", "", (short or name).upper())[:10] or "BIBLE"
-        taken = {v["id"] for v in self._load()}
-        base = re.sub(r"[^a-z0-9]", "", short.lower()) or "bible"
-        ident, number = base, 2
-        while ident in taken:
-            ident, number = f"{base}{number}", number + 1
-        details = {k: str(v)[:300] for k, v in (info or {}).items() if k in ("copyright", "site", "file", "full") and v}
-        version = {"id": ident, "short": short, "name": name, "language": language, **details, "books": books}
-        self._folder.mkdir(parents=True, exist_ok=True)
-        target = self._folder / f"{ident}.json.gz"
-        part = target.with_suffix(".part")
-        with gzip.open(part, "wt", encoding="utf-8") as f:
-            json.dump(version, f, ensure_ascii=False, separators=(",", ":"))
-        os.replace(part, target)
         with self._lock:
-            self._versions = None
-        return next(v for v in self.versions() if v["id"] == ident)
+            taken = {v["id"] for v in self._summaries()}
+            base = re.sub(r"[^a-z0-9]", "", short.lower()) or "bible"
+            ident, number = base, 2
+            while ident in taken:
+                ident, number = f"{base}{number}", number + 1
+            details = {k: str(v)[:300] for k, v in (info or {}).items() if k in ("copyright", "site", "file", "full") and v}
+            version = {"id": ident, "short": short, "name": name, "language": language, **details, "books": books}
+            self._folder.mkdir(parents=True, exist_ok=True)
+            target = self._folder / f"{ident}.json.gz"
+            part = target.with_suffix(".part")
+            with gzip.open(part, "wt", encoding="utf-8", compresslevel=3) as f:
+                json.dump(version, f, ensure_ascii=False, separators=(",", ":"))
+            os.replace(part, target)
+            summary = _summary(version)
+            self._write_summary(summary)
+            self._index = _ordered([*self._summaries(), summary])
+            self._remember(ident, version)
+            return summary
 
     def remove(self, ident: str) -> None:
         """Delete a Bible that was added. The two that come with the app stay."""
-        found = next((v for v in self._load() if v["id"] == ident), None)
-        if found is None or found.get("builtin") or self._folder is None:
-            raise LookupError("That Bible cannot be removed.")
-        (self._folder / f"{ident}.json.gz").unlink(missing_ok=True)
         with self._lock:
-            self._versions = None
+            found = next((v for v in self._summaries() if v["id"] == ident), None)
+            if found is None or found.get("builtin") or self._folder is None:
+                raise LookupError("That Bible cannot be removed.")
+            (self._folder / f"{ident}.json.gz").unlink(missing_ok=True)
+            (self._folder / f"{ident}.meta.json").unlink(missing_ok=True)
+            self._index = [v for v in self._summaries() if v["id"] != ident]
+            self._texts.pop(ident, None)
             self._lower.pop(ident, None)
 
     def text(self, version: str) -> dict:
