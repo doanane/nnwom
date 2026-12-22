@@ -191,3 +191,48 @@ def test_details_are_read_before_downloading_and_kept_after(online, app):
     assert made["short"] == "ASNA" and made["full"] == "Asante Twi Nkwa Asem" and made["new"] is True
     listed = online.get("/api/bible/available").json()[0]
     assert listed["installed"] is True and listed["id"] == made["id"]
+
+
+def ewb(books: dict[str, list[list[str]]], name="Test Bible", short="TST") -> bytes:
+    """A tiny EasyWorship Bible file, made the way the real ones are."""
+    import sqlite3
+    import struct
+    import zlib
+
+    db = sqlite3.connect(":memory:")
+    db.execute("CREATE TABLE header (rowid INTEGER PRIMARY KEY AUTOINCREMENT, id, key, name, abbrev_name, lang_code, plugin_version, format_version, copyright, license)")
+    db.execute("CREATE TABLE books (rowid INTEGER PRIMARY KEY AUTOINCREMENT, name, abbrev_name, alt_name, book_info, verse_info)")
+    db.execute("CREATE TABLE streams (rowid INTEGER PRIMARY KEY AUTOINCREMENT, stream)")
+    db.execute("INSERT INTO header VALUES (1, 1, 0, ?, ?, 'EN', 1, 1, 'Used by permission', NULL)", [name, short])
+    for title, chapters in books.items():
+        verses = [v for chapter in chapters for v in chapter]
+        text, starts = "", []
+        for v in verses:
+            starts.append(len(text))
+            text += v + " "
+        info = bytes([len(chapters), *map(len, chapters)]) if len(chapters) > 1 else bytes([0])
+        entries = struct.pack("<II", starts[1], 0x22040404)
+        for i in range(len(verses) - 1):
+            nxt = starts[i + 2] if i + 2 < len(starts) else len(text)
+            entries += struct.pack("<II", (starts[i + 1] << 10) | (nxt - starts[i + 1]), 0x22040408 + 4 * i)
+        db.execute("INSERT INTO books (name, abbrev_name, book_info, verse_info) VALUES (?, ?, ?, ?)", [title, title[:2], info, entries])
+        db.execute("INSERT INTO streams (stream) VALUES (?)", [zlib.compress(b"\x00\x11" + text.encode("utf-8"))])
+    return db.serialize()
+
+
+def test_an_easyworship_bible_file_is_read():
+    gen = [[f"Genesis one verse {n} of word ɛɔ" for n in range(1, 12)], [f"Second chapter verse {n}" for n in range(1, 8)]]
+    jude = [[f"Jude verse {n} is here" for n in range(1, 26)]]
+    got = parse_bible(ewb({"Genesis": gen, "Jude": jude}, "My Version", "MYV"), "MYV.ewb")
+    assert (got["name"], got["short"], got["copyright"]) == ("My Version", "MYV", "Used by permission")
+    assert [b["name"] for b in got["books"]] == ["Genesis", "Jude"]
+    assert got["books"][0]["chapters"][0][10] == "Genesis one verse 11 of word ɛɔ"
+    assert got["books"][0]["chapters"][1][0] == "Second chapter verse 1"
+    assert len(got["books"][1]["chapters"]) == 1 and got["books"][1]["chapters"][0][24] == "Jude verse 25 is here"
+
+
+def test_old_easyworship_files_and_junk_are_refused_kindly():
+    with pytest.raises(BibleFileError, match="old EasyWorship"):
+        parse_bible(b"EasyWorship Bible Text\x1a\x02" + b"\0" * 100, "niv.ewb")
+    with pytest.raises(BibleFileError):
+        parse_bible(b"SQLite format 3\x00" + b"junk" * 50, "x.ewb")
