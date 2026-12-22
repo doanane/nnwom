@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.18.4";
-export const SHA256 = "0020451d06cc3b67be2081e9768087cd04a4c97d694c97f77b04618183b6d63e";
+export const VERSION = "1.19.0";
+export const SHA256 = "3507216b8096089830618ad767a651ead07e516747f466babf704a4a35f69b99";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
@@ -28,7 +28,21 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
   {
-    version: "1.18.4",
+    version: "1.19.0",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "A Bible tab with the King James Version and the Bible in Basic English. Type john 3:16, or search by words, then show it.",
+          "Use this schedule again today, in the File menu.",
+          "Gospel Ghana now refuses programs, so Nnwom skips it and says so in the lyrics download.",
+        ],
+      },
+    ],
+  },
+  {
+    version: "1.19.0",
     when: "December 2026",
     groups: [
       {
