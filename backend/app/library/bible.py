@@ -161,6 +161,14 @@ class Bible:
             self._versions = None
             self._lower.pop(ident, None)
 
+    def text(self, version: str) -> dict:
+        data = self._version(version)
+        return {
+            "id": data["id"],
+            "short": data["short"],
+            "books": [{"name": b["name"], "chapters": b["chapters"]} for b in data["books"]],
+        }
+
     def books(self, version: str) -> list[dict]:
         """Every book with the number of verses in each chapter, for the pickers."""
         return [
