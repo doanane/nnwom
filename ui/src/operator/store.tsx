@@ -236,6 +236,8 @@ function useOperatorState() {
   const wasOffline = useRef(false);
   const [mediaVersion, setMediaVersion] = useState(0);
   const [libraryVersion, setLibraryVersion] = useState(0);
+  const [biblesVersion, setBiblesVersion] = useState(0);
+  const biblesTimer = useRef(0);
   const [autoRemote, setAutoRemote] = useState<{ action: string; n: number } | null>(null);
 
   const online = useLiveSocket((message: ServerMessage) => {
@@ -269,6 +271,10 @@ function useOperatorState() {
         setLibraryVersion((n) => n + 1);
         void loadSetlists();
       }, 400);
+    } else if (m.type === "bibles") {
+      // Bibles are added one after another when they are found on this computer.
+      window.clearTimeout(biblesTimer.current);
+      biblesTimer.current = window.setTimeout(() => setBiblesVersion((n) => n + 1), 600);
     } else if (m.type === "remote_auto") {
       setAutoRemote({ action: m.action as string, n: Date.now() });
     }
@@ -320,7 +326,7 @@ function useOperatorState() {
     liveCommand, previewSong, previewMedia, showSong, reloadPreview, goLive, saveSong, styleSong,
     setlist, setlists, loadSetlists, createSetlist, schedule, changeSetlist, clearSetlist, dirty,
     songsVersion, bumpSongs: () => setSongsVersion((n) => n + 1),
-    mediaVersion, libraryVersion, autoRemote,
+    mediaVersion, libraryVersion, biblesVersion, autoRemote,
     bumpLibrary: () => setLibraryVersion((n) => n + 1),
     loadThemes, mediaItems, loadMedia, lastSong, focusSearch,
   };
