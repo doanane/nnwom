@@ -127,6 +127,9 @@ class Finder:
             parsed = parse_bible(path.read_bytes(), path.name)
             info = {"copyright": parsed.get("copyright"), "site": parsed.get("site"), "full": parsed.get("full", parsed["name"]), "file": path.name}
             short = parsed.get("short") or path.stem
+            total = sum(len(c) for book in parsed["books"] for c in book["chapters"])
+            if any(v["short"].upper() == short.upper() and (v["verses"] == total or v["builtin"]) for v in self._bible.versions()):
+                return  # the same Bible is already here (KJV comes with Nnwom)
             self._bible.add(parsed["name"], parsed["books"], short=short, language=parsed.get("language", ""), info=info)
             self._set(added=self._state["added"] + 1)
             self._on_added()
