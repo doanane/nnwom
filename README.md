@@ -55,8 +55,18 @@ Open the **Bible** tab, type `john 3:16` (or `1 cor 13:4-7`, `ps 23`), and press
 Click the verses you want, then **Show**, **Preview** or **Schedule**. Type a few words
 instead (`love one another`) to find the verse. The **King James Version** and the
 **Bible in Basic English** are included, both public domain, and work without internet.
-Verses are cut into slides of whole verses, in your church's usual theme, and appear in
-the Presentations tab.
+Verses are cut into slides of whole verses, in the theme you chose for scripture, and
+appear in the Presentations tab.
+
+- **Press V anywhere**, type `jn 3 16`, press Enter: it is on the screen. Shift+Enter
+  previews it, Ctrl+Enter schedules it.
+- **More Bibles.** Choose **More available...** in the Bible list to download Twi, Ewe,
+  Dagbani and Hausa Bibles, or **Import a Bible file** (Beblia or Zefania XML, JSON, or
+  text with one verse a line). Ghanaian letters are kept.
+- **Drag a verse to the schedule**, then drag a picture or video onto it to give it a
+  background, as with songs.
+- **Phone remote.** The **Bible** tab on the phone shows a verse the same way.
+- **Themes.** Right-click a theme and choose **Use for scripture**.
 
 ### Slides that follow the song
 
@@ -147,7 +157,7 @@ familiar from the first minute.
 
 ## Install in five minutes
 
-1. Copy **`Nnwom-Setup-1.19.0.exe`** to the computer, for example on a USB drive.
+1. Copy **`Nnwom-Setup-1.20.0.exe`** to the computer, for example on a USB drive.
 2. Double-click it. If Windows says **Windows protected your PC**, press **More info**,
    then **Run anyway**. (Windows says this because the file is not signed with a paid
    certificate. Only run a copy you got from someone you trust.)
