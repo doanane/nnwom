@@ -226,7 +226,7 @@ export function BiblesDialog() {
                 ? finding.found
                   ? `Adding Bible ${Math.min(finding.done + 1, finding.found)} of ${finding.found}…`
                   : "Looking for Bibles…"
-                : `${finding.message}${finding.old ? ` ${finding.old} are in an old EasyWorship format Nnwom cannot read.` : ""}`}
+                : `${finding.message}${finding.old ? ` ${finding.old} could not be read.` : ""}`}
             </p>
           )}
           <input

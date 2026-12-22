@@ -496,6 +496,7 @@ export function BibleTab() {
           <div style={{ height: count * ROW, position: "relative" }}>{rows}</div>
           {!text && versions.length > 0 && <p className="note">Opening the Bible…</p>}
           {!versions.length && <p className="note">No Bible is here yet. Choose More Available and add one.</p>}
+          {!inPlaces && !words.trim() && <p className="note">Type some words of a verse to find it.</p>}
           {!inPlaces && words.trim() && !hits.length && <p className="note">No verse has those words.</p>}
         </div>
         <div className="library-footer">
