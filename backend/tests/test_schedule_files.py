@@ -178,3 +178,18 @@ def test_automatic_saving_follows_the_setting(client, data_dir):
     # Pressing Save is the operator's own choice, so it still works.
     assert client.post(f"/api/setlists/{made['id']}/save").json()["saved"] is True
     assert len(list(folder.glob("*.nnwom"))) == 1
+
+
+def test_a_schedule_can_be_used_again_today(client):
+    songs = [add_song(client), add_song(client, "Title: Second\n\n[Verse 1]\nOne\nTwo")]
+    old = make_schedule(client, songs)
+    items = client.get(f"/api/setlists/{old['id']}").json()["items"]
+    client.patch(f"/api/setlist-items/{items[0]['id']}", json={"note": "Slow start", "sung": True})
+    copy = client.post(f"/api/setlists/{old['id']}/copy").json()
+    assert copy["id"] != old["id"] and copy["name"] == "Sunday service"
+    assert copy["service_date"] != DAY
+    assert [i["song_id"] for i in copy["items"]] == [i["song_id"] for i in items]
+    assert copy["items"][0]["note"] == "Slow start"
+    assert not any(i["sung"] for i in copy["items"])
+    # The old one is left as it was.
+    assert client.get(f"/api/setlists/{old['id']}").json()["items"][0]["sung"]
