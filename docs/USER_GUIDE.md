@@ -264,8 +264,10 @@ schedule, just as with a song. The Themes tab can be sorted by name or by newest
 Nnwom (both public domain) and need no internet. Choose **More available...** at the end
 of the Bible list to:
 
-- download a Bible in Twi (Asante, Akuapem and others), Ewe, Dagbani or Hausa from the
-  Beblia project on GitHub (needs internet once), or
+- read about a Bible and download it: click one in the list to see its full name, short
+  name (such as ASNA), language, copyright and size, then press **Install**. Twi (Asante,
+  Akuapem and others), Ewe, Dagbani and Hausa come from the Beblia project on GitHub
+  (needs internet once). Click an installed Bible and press **Remove** to delete it, or
 - **Import a Bible file** from this laptop. Nnwom reads Beblia and Zefania XML, JSON, and
   text with a verse on each line (`John 3:16 For God so loved...`).
 
