@@ -246,7 +246,7 @@ export function SettingsDialog() {
                   <Row label="Church name" hint="Shown on the logo screen when there is no logo picture." htmlFor="set-church">
                     <input id="set-church" type="text" maxLength={100} value={values.church_name ?? ""} onChange={(e) => set("church_name", e.target.value)} />
                   </Row>
-                  <Row label="Logo" hint="Shown when you press Logo. Click the box to choose a picture from this laptop.">
+                  <Row label="Logo" hint="Shown by the Logo button.">
                     <span className="logo-pick">
                       <button type="button" id="set-logo-box" className="logo-box" title="Choose a picture" onClick={() => logoInput.current?.click()}>
                         {logo ? <img src={logo.url} alt="Logo" /> : <span>Choose…</span>}
@@ -257,7 +257,7 @@ export function SettingsDialog() {
                   </Row>
                 </Group>
                 <Group title="Schedule">
-                  <Row label="Save the schedule automatically" hint="A copy is kept in Nnwom's folder a moment after each change, and when the window closes. Off: nothing is saved until you press Save (Ctrl+S)." htmlFor="set-autosave-schedule">
+                  <Row label="Save the schedule automatically" hint="Saved a moment after each change. Off: only when you press Save." htmlFor="set-autosave-schedule">
                     <Switch id="set-autosave-schedule" checked={values.auto_save_schedule} onChange={(v) => set("auto_save_schedule", v)} />
                   </Row>
                 </Group>
@@ -277,7 +277,7 @@ export function SettingsDialog() {
                 <h3 className="sec-title">Network</h3>
               <>
                 <Group title="Phone remote">
-                  <Row label="PIN" hint="Four digits. Anyone on the church Wi-Fi needs it to use the phone remote." htmlFor="set-pin">
+                  <Row label="PIN" hint="Four digits, asked by the phone remote." htmlFor="set-pin">
                     <input id="set-pin" type="text" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required value={values.remote_pin ?? ""} onChange={(e) => set("remote_pin", e.target.value.replace(/\D/g, ""))} />
                   </Row>
                   <Row label="Remote and stage screens">
@@ -307,7 +307,7 @@ export function SettingsDialog() {
               <div className="sec">
                 <h3 className="sec-title">Media</h3>
               <Group title="Pictures and videos">
-                <Row label="Library" hint={`${op.mediaItems.length} in Nnwom. Add more straight from this laptop's folders: no need to open the Media tab first.`}>
+                <Row label="Library" hint={`${op.mediaItems.length} in Nnwom.`}>
                   <button type="button" id="set-import-media" onClick={() => importInput.current?.click()}>Import from this laptop…</button>
                   <input ref={importInput} id="set-import-file" type="file" accept="image/*,video/mp4,video/webm" multiple hidden onChange={(e) => { void importing.uploadMedia([...(e.target.files ?? [])]); e.target.value = ""; }} />
                 </Row>
@@ -363,7 +363,7 @@ export function SettingsDialog() {
                       )}
                       {speech?.error && !speech.running && <p className="row-hint bad-text">{speech.error}</p>}
                       <p className="row-hint">
-                        Lets Listen and Automatic slides work with no internet. Download it once, here, with internet. Until then Nnwom uses Edge speech, which needs internet.
+                        Listen and Automatic slides then work with no internet. Until then Nnwom uses Edge speech, which needs internet.
                       </p>
                     </div>
                     <div className="row-control">
@@ -483,8 +483,7 @@ export function SettingsDialog() {
                       </p>
                     )}
                     <p className="row-hint">
-                      Saves lyrics on this laptop for search by a line, and for Listen without internet. It adds the catalog songs and the Twi and English songs of Gospel Ghana. Needs internet and a few minutes.
-                      Use it only if your church is licensed to show these songs.
+                      Saves lyrics here, so search by a line and Listen work without internet. Needs internet and a few minutes. Use it only if your church is licensed to show these songs.
                     </p>
                   </div>
                   <div className="row-control">
