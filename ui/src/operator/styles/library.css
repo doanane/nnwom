@@ -670,3 +670,145 @@ button.more {
 .ai-song .ai-actions {
   margin-top: 5px;
 }
+
+/* ---- bible */
+
+#tab-bible {
+  overflow: hidden;
+}
+
+#bible {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+.bible-left {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 6px;
+  overflow: auto;
+}
+
+.bible-left .searchbox {
+  flex: 1;
+  min-width: 120px;
+}
+
+#bible-note {
+  margin: 0;
+  color: var(--muted);
+}
+
+#bible-hits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#bible-hits .match {
+  white-space: normal;
+}
+
+#bible-books {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 3px;
+}
+
+#bible-books button,
+#bible-chapters .numbers button {
+  justify-content: flex-start;
+  min-height: 26px;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#bible-chapters .back {
+  margin-bottom: 6px;
+  border-color: transparent;
+  background: none;
+  font-weight: 600;
+}
+
+#bible-chapters .numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 3px;
+}
+
+#bible-chapters .numbers button {
+  justify-content: center;
+  padding: 0;
+}
+
+#bible-passage {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 6px;
+  border-left: 3px solid var(--seam);
+}
+
+#bible-title {
+  margin: 0 4px;
+  font-size: 15px;
+}
+
+#bible-verses {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  background: var(--box);
+  list-style: none;
+}
+
+#bible-verses li {
+  padding: 4px 10px 4px 34px;
+  position: relative;
+  line-height: 1.45;
+  cursor: default;
+  user-select: none;
+}
+
+#bible-verses li:hover {
+  background: var(--hover);
+}
+
+#bible-verses li.on {
+  background: var(--select);
+  color: #fff;
+}
+
+#bible-verses .n {
+  position: absolute;
+  left: 8px;
+  top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+#bible-verses li.on .n {
+  color: #dce6fb;
+}
+
+#bible-passage .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#bible-chapters .numbers button.on {
+  border-color: var(--select);
+  background: var(--select);
+  color: #fff;
+}
