@@ -13,6 +13,8 @@ import json
 import os
 import re
 import threading
+
+from app.library.bible_import import BOOKS
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,6 +54,10 @@ _REFERENCE = re.compile(
 
 def _squash(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+# The 39 books of the Old Testament, so a Bible can say which testaments it has.
+OLD = frozenset(list(BOOKS)[:39])
 
 
 def book_index(text: str, names: list[str]) -> int | None:
@@ -115,7 +121,21 @@ class Bible:
 
     def versions(self) -> list[dict]:
         return [
-            {"id": v["id"], "short": v["short"], "name": v["name"], "language": v.get("language", ""), "builtin": bool(v.get("builtin"))}
+            {
+                "id": v["id"],
+                "short": v["short"],
+                "name": v["name"],
+                "language": v.get("language", ""),
+                "builtin": bool(v.get("builtin")),
+                "full": v.get("full", v["name"]),
+                "copyright": v.get("copyright", "Public domain" if v.get("builtin") else ""),
+                "site": v.get("site", ""),
+                "file": v.get("file", ""),
+                "books": len(v["books"]),
+                "verses": sum(len(c) for b in v["books"] for c in b["chapters"]),
+                "old": any(b["name"] in OLD for b in v["books"]),
+                "new": any(b["name"] not in OLD for b in v["books"]),
+            }
             for v in self._load()
         ]
 
@@ -129,7 +149,7 @@ class Bible:
 
     # ------------------------------------------------------ add and remove
 
-    def add(self, name: str, books: list[dict], short: str = "", language: str = "") -> dict:
+    def add(self, name: str, books: list[dict], short: str = "", language: str = "", info: dict | None = None) -> dict:
         """Keep a new Bible (from `parse_bible`). Returns its entry in `versions()`."""
         if self._folder is None:
             raise LookupError("This copy of Nnwom cannot keep more Bibles.")
@@ -140,7 +160,8 @@ class Bible:
         ident, number = base, 2
         while ident in taken:
             ident, number = f"{base}{number}", number + 1
-        version = {"id": ident, "short": short, "name": name, "language": language, "books": books}
+        details = {k: str(v)[:300] for k, v in (info or {}).items() if k in ("copyright", "site", "file", "full") and v}
+        version = {"id": ident, "short": short, "name": name, "language": language, **details, "books": books}
         self._folder.mkdir(parents=True, exist_ok=True)
         target = self._folder / f"{ident}.json.gz"
         part = target.with_suffix(".part")
