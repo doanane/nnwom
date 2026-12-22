@@ -1,4 +1,13 @@
-## What's new in 1.19.0
+## What's new in 1.20.0
+
+- **More Bibles.** Choose More available in the Bible list to download Twi, Ewe, Dagbani and Hausa Bibles, or import your own file (Beblia or Zefania XML, JSON, or text). Ghanaian letters are kept.
+- **Press V to show a verse.** Type `jn 3 16` and press Enter. Shift+Enter previews it, Ctrl+Enter schedules it.
+- **Bible on the phone remote.** A new Bible tab.
+- **Drag a verse into the schedule**, then drag a picture or video onto it for a background.
+- **Scripture theme.** Right-click a theme and choose Use for scripture. Themes can be sorted by name or newest.
+- **Crisper text** over pictures: the soft dark halo around the words is tighter.
+
+## Also in 1.19.0
 
 - **The Bible.** A new Bible tab with the King James Version and the Bible in Basic English. Type a reference like john 3:16 or psalm 23, or search by words. Press Show, or add it to the schedule.
 - **Use this schedule again today.** In the File menu. Copies last week's schedule to a fresh one.
