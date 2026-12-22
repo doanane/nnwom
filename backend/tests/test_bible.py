@@ -103,5 +103,14 @@ def test_the_api_finds_searches_and_presents(with_bible):
 
 
 def test_the_api_says_so_when_there_is_no_bible(client):
-    assert client.get("/api/bible").json() == {"versions": [], "books": []}
+    assert client.get("/api/bible").json() == {"versions": [], "books": [], "aliases": {}}
     assert client.get("/api/bible/passage", params={"q": "john 3:16"}).status_code == 404
+
+
+def test_the_whole_text_and_more_matches_are_served(with_bible):
+    whole = with_bible.get("/api/bible/text", params={"version": "kjv"}).json()
+    assert whole["short"] == "KJV" and len(whole["books"]) == 66
+    assert sum(len(c) for b in whole["books"] for c in b["chapters"]) == 31102
+    assert "jn" in with_bible.get("/api/bible").json()["aliases"]
+    many = with_bible.get("/api/bible/search", params={"q": "lord", "limit": 120}).json()
+    assert len(many) == 120
