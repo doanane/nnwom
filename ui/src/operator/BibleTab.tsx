@@ -2,8 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { api } from "./api";
 import { useDialogs } from "./dialogState";
 import { dragProps } from "./dnd";
-import { Icon } from "./icons";
-import { useMenu } from "./Menu";
+import { BibleBadge, Icon } from "./icons";
 import { useToast } from "./Toast";
 import { useVerses, type VerseRef } from "./verse";
 
@@ -22,7 +21,6 @@ const bookLabel = (name: string) => (name === "Psalms" ? "Psalm" : name);
 export function BibleTab() {
   const { attempt } = useToast();
   const dialogs = useDialogs();
-  const { openMenuAt } = useMenu();
   const verses = useVerses();
   const [versions, setVersions] = useState<Version[]>([]);
   const [aliases, setAliases] = useState<Record<string, string>>({});
@@ -317,17 +315,17 @@ export function BibleTab() {
     );
   }
 
-  const menu = (target: HTMLElement) =>
-    openMenuAt(target, [
-      { label: "Go to a place", icon: "book", checked: inPlaces, action: () => { setMode("place"); setTimeout(() => box.current?.focus(), 30); } },
-      { label: "Search the words", icon: "search", checked: !inPlaces, action: () => { setMode("words"); setTimeout(() => box.current?.focus(), 30); } },
-    ]);
+  /** The button beside the box swaps between typing a place and searching words. */
+  const toggle = () => {
+    setMode(inPlaces ? "words" : "place");
+    setTimeout(() => box.current?.focus(), 30);
+  };
 
   return (
     <div id="tab-bible" className="tab">
       <aside className="tree">
         <div className="verse-box">
-          <button type="button" className="compact" title="Place or words" aria-label="Place or words" data-menu="" onClick={(event) => menu(event.currentTarget)}>
+          <button type="button" className="mode" title={inPlaces ? "Search the words" : "Go to a place"} aria-label={inPlaces ? "Search the words" : "Go to a place"} onClick={toggle}>
             <Icon name={inPlaces ? "menu" : "search"} />
           </button>
           {inPlaces ? (
@@ -364,7 +362,7 @@ export function BibleTab() {
                 }}
               />
               {words && (
-                <button type="button" className="compact" aria-label="Clear" onClick={() => { setWords(""); box.current?.focus(); }}>
+                <button type="button" className="mode" aria-label="Clear" onClick={() => { setWords(""); box.current?.focus(); }}>
                   <Icon name="close" />
                 </button>
               )}
@@ -374,7 +372,7 @@ export function BibleTab() {
         <h3>Scriptures</h3>
         {versions.map((v) => (
           <button key={v.id} type="button" className={v.id === version ? "active" : ""} title={v.name} onClick={() => chooseVersion(v.id)}>
-            <Icon name="book" />
+            <BibleBadge />
             {v.short}
           </button>
         ))}
