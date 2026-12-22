@@ -77,6 +77,7 @@ export type Settings = {
   auto_save_schedule?: boolean;
   highlight_words?: boolean;
   scripture_listen?: boolean;
+  scripture_confirm?: boolean;
   highlight_color?: string;
   logo_url?: string;
   church_name?: string;

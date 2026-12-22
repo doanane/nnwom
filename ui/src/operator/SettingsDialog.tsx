@@ -30,6 +30,7 @@ type Values = {
   ai_model: string;
   check_updates: boolean;
   scripture_listen: boolean;
+  scripture_confirm: boolean;
 };
 
 type Gospel = {
@@ -49,7 +50,7 @@ type SpeechModel = { installed: boolean; can_download: boolean; megabytes: numbe
 const KEYS: (keyof Values)[] = [
   "lines_per_slide", "font_min", "same_size", "highlight_words", "highlight_color", "auto_save_online", "auto_save_schedule", "remote_pin", "three_as_e",
   "logo_media", "church_name", "listen_engine", "whisper_language", "follow_mode", "follow_seconds", "audd_token",
-  "ai_provider", "ai_key", "ai_model", "check_updates", "scripture_listen",
+  "ai_provider", "ai_key", "ai_model", "check_updates", "scripture_listen", "scripture_confirm",
 ];
 
 /** Pages of Settings. Icons sit on coloured tiles, and the pages are in groups, like ProPresenter's list. */
@@ -379,6 +380,9 @@ export function SettingsDialog() {
                 <Group title="Scripture">
                   <Row label="Show a Bible place when it is said" hint="Say Exodus chapter 5 verse 2 and it goes on the screen at once, in the Bible chosen in the Bible tab." htmlFor="set-scripture-listen">
                     <Switch id="set-scripture-listen" checked={values.scripture_listen} onChange={(v) => set("scripture_listen", v)} />
+                  </Row>
+                  <Row label="Ask before showing it" hint="What is heard waits in a small box until you press Show. Turn off to show a named place at once." htmlFor="set-scripture-confirm">
+                    <Switch id="set-scripture-confirm" checked={values.scripture_confirm} onChange={(v) => set("scripture_confirm", v)} />
                   </Row>
                 </Group>
                 <Group title="Turning singing into words">
