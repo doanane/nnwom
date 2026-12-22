@@ -61,6 +61,7 @@ export function MenuBar({ onTab, onProjector, onEdit, onNewSong, online }: { onT
           { label: "Black on Live Output", hint: "B", checked: Boolean(live?.black), action: () => void op.liveCommand("black") },
           { label: "Clear Text on Live Output", hint: "X", checked: Boolean(live?.clear), action: () => void op.liveCommand("clear") },
           LINE, { label: "Automatic slides", hint: "A", action: () => void audio.follower.toggleFollowing() }, { label: "Live typing", hint: "L", action: () => ui.setLiveType(true) }, { label: "Countdown…", action: () => dialogs.open("countdown") },
+          { label: "Show a verse…", hint: "V", action: () => dialogs.open("verse") },
           LINE, { label: "Show Live Output", action: onProjector },
         ];
       case "view":
