@@ -49,6 +49,15 @@ Nnwom is made for that moment:
 | **Name it from the recording** | Like Shazam, for the songs you give a recording to: right-click a song, *Teach Listen this recording…* (or tick the box in *Sync with a recording*). Afterwards **Listen** names the song from about five seconds of its sound, played from a laptop, a phone or a speaker, with no internet and even if the singers are not understood. It only knows recordings you gave it, and a live band is not the same sound as the recording. |
 | **Live type** | A song nobody has? Type the lines as they are sung. It is saved as a draft to tidy up later. |
 
+### Scripture in seconds
+
+Open the **Bible** tab, type `john 3:16` (or `1 cor 13:4-7`, `ps 23`), and press Enter.
+Click the verses you want, then **Show**, **Preview** or **Schedule**. Type a few words
+instead (`love one another`) to find the verse. The **King James Version** and the
+**Bible in Basic English** are included, both public domain, and work without internet.
+Verses are cut into slides of whole verses, in your church's usual theme, and appear in
+the Presentations tab.
+
 ### Slides that follow the song
 
 Press **Auto** when the song starts, and the slides come by themselves.
@@ -160,13 +169,15 @@ away.
 
 ## Get the lyrics ready before church
 
-1. **Settings > Gospel library > Download lyrics.** About 15 minutes with internet,
+1. **Settings > Song library > Download lyrics.** About 15 minutes with internet,
    once. After this, a line of any of those songs finds the song, and Listen works
    with no internet.
-2. **Search online** (`F`) for new songs, read the words, and **Save** the ones you
+2. **Settings > Listening > Download**, once, to use Listen with no internet
+   (about 145 MB). Skip it if the laptop always has internet.
+3. **Search online** (`F`) for new songs, read the words, and **Save** the ones you
    will use.
-3. **Import** your own text files, or type songs in with **New song**.
-4. Build the **schedule** for the service and press **Save**.
+4. **Import** your own text files, or type songs in with **New song**.
+5. Build the **schedule** for the service and press **Save**.
 
 ---
 
