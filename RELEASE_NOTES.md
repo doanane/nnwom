@@ -1,4 +1,11 @@
-## What's new in 1.18.4
+## What's new in 1.19.0
+
+- **The Bible.** A new Bible tab with the King James Version and the Bible in Basic English. Type a reference like john 3:16 or psalm 23, or search by words. Press Show, or add it to the schedule.
+- **Use this schedule again today.** In the File menu. Copies last week's schedule to a fresh one.
+- **Gospel Ghana.** Its website now refuses programs, so Nnwom skips it quietly and the lyrics download says so.
+- Shorter wording in Settings and the update box.
+
+## Also in 1.18.4
 
 - **A much smaller download.** The speech model for offline listening (about 145 MB) is no longer inside the installer. Download it once from Settings > Listening, with a progress bar. Until then Listen uses Edge speech, which needs internet. Everything else, including the 968 songs, is still included.
 
