@@ -16,6 +16,7 @@ from app.library.catalog import Catalog
 from app.library.messages import BLANK, apply_design
 from app.library.parser import build_slides, export_song, resolve_order
 from app.library.search import SearchEngine
+from app.library.bible import Bible
 from app.library.bundled import import_library
 from app.library.songs import SongStore, import_seed_files
 from app.library.timing import TimingStore
@@ -43,6 +44,7 @@ class Services:
         catalog_file: Path | None = None,
         backgrounds_dir: Path | None = None,
         library_file: Path | None = None,
+        bible_file: Path | None = None,
     ) -> None:
         self.data_dir = data_dir
         self.db = Database(data_dir / "nnwom.db")
@@ -92,6 +94,7 @@ class Services:
         # The songs that come with the app are added in the background, so the
         # window opens at once even on the first start.
         self._library_file = library_file
+        self.bible = Bible(bible_file)
         threading.Thread(target=self._add_bundled_songs, daemon=True).start()
 
     def _add_bundled_songs(self) -> None:
