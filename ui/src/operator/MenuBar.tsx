@@ -32,6 +32,15 @@ export function MenuBar({ onTab, onProjector, onEdit, onNewSong, online }: { onT
           { label: "New song", action: onNewSong }, { label: "Import files…", action: () => document.getElementById("import-file")?.click() }, LINE,
           { label: "New schedule", action: () => document.getElementById("setlist-new")?.click() },
           { label: "Save schedule", hint: "Ctrl+S", disabled: !op.setlist, action: () => void files.saveSchedule() }, { label: "Save schedule as…", disabled: !op.setlist, action: () => void files.saveSchedule({ saveAs: true }) }, { label: "Open schedule…", action: () => void files.openScheduleDialog() },
+          {
+            label: "Use this schedule again today",
+            disabled: !op.setlist,
+            action: () =>
+              void op.changeSetlist("POST", `/setlists/${op.setlist!.id}/copy`).then(() => {
+                void op.loadSetlists();
+                toast("Copied to today. Nothing is marked as done.");
+              }),
+          },
           { label: "Delete schedule", disabled: !op.setlist, action: () => document.getElementById("setlist-delete")?.click() },
           LINE, { label: "Service log…", action: () => dialogs.open("log") }, { label: "Settings…", action: () => dialogs.open("settings") }, LINE, { label: "Exit", action: () => void files.exitApp() },
         ];
