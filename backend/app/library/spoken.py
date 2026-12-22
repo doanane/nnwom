@@ -3,6 +3,7 @@
 The words come from speech recognition, so numbers may be digits ("5") or words ("five"),
 and the place may be wrapped in other talk. The last complete place in the words wins."""
 
+import difflib
 import re
 
 from app.library.bible import ALIASES, _squash
@@ -19,6 +20,11 @@ CHAPTER = {"chapter", "chapters", "ch"}
 VERSE = {"verse", "verses", "vs", "v", "vers"}
 JOIN = {"to", "through", "thru", "until", "till", "and"}
 SKIP = {"the", "book", "of", "in", "saint", "st", "a", "at", "from", "see", "turn", "read"}
+# Chapters in each book, to tell "John 316" (John 3:16) from a chapter number.
+CHAPTERS = [
+    50, 40, 27, 36, 34, 24, 21, 4, 31, 24, 22, 25, 29, 36, 10, 13, 10, 42, 150, 31, 12, 8, 66, 52, 5, 48, 12, 14,
+    3, 9, 1, 4, 7, 3, 3, 3, 2, 14, 4, 28, 16, 24, 21, 28, 16, 16, 13, 6, 6, 4, 4, 5, 3, 6, 4, 3, 1, 13, 5, 5, 3, 5, 1, 1, 1, 22,
+]
 ONE_CHAPTER = {"Obadiah", "Philemon", "2 John", "3 John", "Jude"}
 
 # What a person says for a book. Short forms of two letters are left out: "is", "am" and "ex"
@@ -89,24 +95,39 @@ def _items(text: str) -> list[Item]:
     return out
 
 
-def _book_at(items: list[Item], i: int) -> tuple[str, int] | None:
-    """The book named at items[i], as (name, the index after it)."""
+_FILLER = SKIP | CHAPTER | VERSE | JOIN | set(ONES) | set(TENS) | {"then", "that", "there", "their", "these", "those", "hundred"}
+_SQUASHED = sorted({k for k in _NAMES if len(k) >= 5 and not k[0].isdigit()})
+_NUMBERED = sorted({k for k in _NAMES if k[0].isdigit() and len(k) >= 6})
+
+
+def _fuzzy(word: str, numbered: str = "") -> str | None:
+    """A book said badly ("galations", "philipians"): the nearest name, or None."""
+    if len(word) < 5 or word in _FILLER:
+        return None
+    pool = [k[1:] for k in _NUMBERED if k[0] == numbered] if numbered else _SQUASHED
+    close = difflib.get_close_matches(word, pool, n=1, cutoff=0.82)
+    return (numbered + close[0]) if close else None
+
+
+def _book_at(items: list[Item], i: int) -> tuple[str, int, bool] | None:
+    """The book named at items[i], as (name, the index after it, whether it was a near miss)."""
     numbered = items[i][0] in ("n", "o") and items[i][1] in (1, 2, 3)
     start = i + 1 if numbered else i
+    prefix = str(items[i][1]) if numbered else ""
     # up to three words: "song of solomon", "first corinthians"
     for length in (3, 2, 1):
         parts = items[start : start + length]
         if len(parts) < length or any(kind != "w" for kind, _ in parts):
             continue
         key = "".join(str(v) for _, v in parts)
-        if numbered:
-            name = _NAMES.get(f"{items[i][1]}{key}")
-            if name and name[0] == str(items[i][1]):
-                return name, start + length
-        else:
-            name = _NAMES.get(key)
-            if name and name[0] not in "123":
-                return name, start + length
+        name = _NAMES.get(prefix + key)
+        if name and (name[0] == prefix if numbered else name[0] not in "123"):
+            return name, start + length, False
+    if start < len(items) and items[start][0] == "w":
+        near = _fuzzy(str(items[start][1]), prefix)
+        name = _NAMES.get(near) if near else None
+        if name:
+            return name, start + 1, True
     return None
 
 
@@ -123,11 +144,12 @@ def _skip(items: list[Item], i: int, words: set[str]) -> int:
 
 
 def spoken_reference(text: str) -> dict | None:
-    """The last complete place in `text`, or None.
+    """The last place named in `text`, or None.
 
-    Returns {"book", "chapter", "first", "last", "q"}. A chapter alone ("Psalm 23") is not
-    complete: speech that stops there is waiting for a verse."""
+    Returns {"book", "chapter", "first", "last", "q", "implied"}. With a chapter and no verse
+    ("Psalm 23") the place is verse 1 and `implied` is True. "John 316" is John 3:16."""
     items = _items(text)
+    names = list(BOOKS)
     found: dict | None = None
     i = 0
     while i < len(items):
@@ -135,7 +157,8 @@ def spoken_reference(text: str) -> dict | None:
         if not book:
             i += 1
             continue
-        name, j = book
+        name, j, near = book
+        limit = CHAPTERS[names.index(name)]
         j = _skip(items, j, SKIP | CHAPTER)
         chapter = _number_item(items, j)
         verse_word = j < len(items) and items[j][0] == "w" and items[j][1] in VERSE
@@ -146,15 +169,35 @@ def spoken_reference(text: str) -> dict | None:
         else:
             i += 1
             continue
-        k = _skip(items, k, VERSE | {"colon", "dot", "point", "comma"})
-        first = _number_item(items, k)
-        if not first or not (1 <= chapter_n <= 150) or not (1 <= first[0] <= 176):
-            i = max(i + 1, k)
+        glued = None
+        if name in ONE_CHAPTER and chapter and not verse_word and chapter_n > 1:
+            chapter_n, glued = 1, chapter_n  # "Jude 5" is verse 5 of the only chapter
+        follows = k < len(items) and (items[k][0] in ("n", "o") or (items[k][0] == "w" and items[k][1] in VERSE))
+        if glued is None and chapter_n > limit and not follows:
+            digits = str(chapter_n)  # "316" is chapter 3, verse 16
+            for cut in (len(digits) - 2, len(digits) - 1):
+                if cut >= 1 and 1 <= int(digits[:cut]) <= limit and int(digits[cut:]) >= 1:
+                    chapter_n, glued = int(digits[:cut]), int(digits[cut:])
+                    break
+        if not 1 <= chapter_n <= limit:
+            i += 1
             continue
-        first_n, k = first
+        implied = False
+        if glued is not None:
+            first_n = glued
+        else:
+            k = _skip(items, k, VERSE | {"colon", "dot", "point", "comma"})
+            first = _number_item(items, k)
+            if first and 1 <= first[0] <= 176:
+                first_n, k = first
+            else:
+                first_n, implied = 1, True
+                if near:
+                    i += 1  # a badly said book needs its verse too, or ordinary talk would match
+                    continue
         last_n = first_n
         m = k
-        if m < len(items) and items[m][0] == "w" and items[m][1] in JOIN:
+        if not implied and m < len(items) and items[m][0] == "w" and items[m][1] in JOIN:
             m = _skip(items, m + 1, VERSE)
             more = _number_item(items, m)
             if more and more[0] > first_n:
@@ -164,6 +207,7 @@ def spoken_reference(text: str) -> dict | None:
             "chapter": chapter_n,
             "first": first_n,
             "last": last_n,
+            "implied": implied,
             "q": f"{name} {chapter_n}:{first_n}" + (f"-{last_n}" if last_n > first_n else ""),
         }
         i = max(i + 1, k)
