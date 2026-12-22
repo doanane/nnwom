@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AssistantTab } from "./AssistantTab";
+import { BibleTab } from "./BibleTab";
 import { useAudio } from "./audio";
 import { MediaTab } from "./MediaTab";
 import { MessagesTab } from "./MessagesTab";
@@ -10,6 +11,7 @@ import type { ThemeRow } from "./types";
 
 const TABS = [
   ["songs", "Songs"],
+  ["bible", "Bible"],
   ["online", "Online"],
   ["media", "Media"],
   ["themes", "Themes"],
@@ -19,7 +21,7 @@ const TABS = [
 
 export type TabName = (typeof TABS)[number][0];
 
-/** The bottom area: Songs, Online, Media, Themes, Presentations and the AI Assistant. */
+/** The bottom area: Songs, Bible, Online, Media, Themes, Presentations and the AI Assistant. */
 export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessage }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null) => void; onEditMessage: (id: string) => void }) {
   const audio = useAudio();
   const [height, setHeight] = useState(() => Number(localStorage.getItem("nnwom-resources")) || 0);
@@ -68,6 +70,7 @@ export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessag
         {tab === "assistant" && <AssistantTab />}
         {tab === "messages" && <MessagesTab onEdit={onEditMessage} />}
         {tab === "online" && <OnlineTab />}
+        {tab === "bible" && <BibleTab />}
       </section>
     </>
   );
