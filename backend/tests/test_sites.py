@@ -180,3 +180,18 @@ def test_gospel_ghana_stays_quiet_for_other_titles():
     finder = site({"https://ghospel.org/search-index.json": GHOSPEL_INDEX})
     assert finder.search("way maker")[0] == []
 
+
+
+def test_a_site_that_refuses_us_is_left_alone_without_an_error():
+    import urllib.error
+
+    asked = []
+
+    def refuse(url):
+        asked.append(url)
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    finder = SiteFinder(refuse)
+    assert finder.ghospel_titles() == []
+    assert finder.ghospel_titles() == []
+    assert len(asked) == 1  # not asked again for a while
