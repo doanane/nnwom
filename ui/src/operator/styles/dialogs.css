@@ -859,3 +859,42 @@ dialog.sync {
   align-items: center;
   gap: 10px;
 }
+
+#menu li.has-sub {
+  position: relative;
+}
+
+#menu .arrow {
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-left: 8px;
+  border: 4px solid transparent;
+  border-right-width: 0;
+  border-left-color: currentcolor;
+}
+
+#menu .sub {
+  position: absolute;
+  top: -4px;
+  left: 100%;
+  z-index: 21;
+  display: none;
+  min-width: 190px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  border: 1px solid #6a6a6a;
+  background: var(--header);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+}
+
+#menu li.has-sub:hover > .sub,
+#menu li.has-sub:focus-within > .sub {
+  display: block;
+}
+
+#menu li.has-sub:hover > button:not(:disabled) {
+  background: var(--select);
+  color: #fff;
+}
