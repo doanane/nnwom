@@ -106,10 +106,10 @@ def test_file_names_of_the_list_become_clear_names():
 
 def test_the_list_keeps_wanted_languages_and_survives_no_internet():
     tree = {"tree": [{"path": n} for n in ("TwiAsanteBible.xml", "FrenchBible.xml", "EweBible.xml", "x/TwiBible.xml", "README.md")]}
-    found = BibleCatalog(get=lambda url: json.dumps(tree).encode()).available()
+    found = BibleCatalog(get=lambda url, headers=None: json.dumps(tree).encode()).available()
     assert [e["file"] for e in found] == ["EweBible.xml", "TwiAsanteBible.xml"]
 
-    def offline(url):
+    def offline(url, headers=None):
         raise OnlineError("Could not reach GitHub.")
 
     assert [e["file"] for e in BibleCatalog(get=offline).available()] == list(KNOWN)
@@ -123,7 +123,7 @@ def online(app, client):
     services.bible = Bible(FILE, services.data_dir / "bibles")
     tree = {"tree": [{"path": "TwiAsanteBible.xml"}, {"path": "EweBible.xml"}]}
     services.bible_catalog = BibleCatalog(
-        get=lambda url: json.dumps(tree).encode() if "api.github.com" in url else beblia()
+        get=lambda url, headers=None: json.dumps(tree).encode() if "api.github.com" in url else beblia()
     )
     return client
 
@@ -133,7 +133,7 @@ def test_a_listed_bible_is_downloaded_and_then_marked_installed(online):
     assert [(e["name"], e["installed"]) for e in listed] == [("Ewe", False), ("Twi Asante", False)]
     made = online.post("/api/bible/install", json={"file": "TwiAsanteBible.xml"})
     assert made.status_code == 201 and made.json()["name"] == "Twi Asante"
-    assert [v["short"] for v in online.get("/api/bible").json()["versions"]] == ["KJV", "BBE", "TWI-ASAN"]
+    assert [v["short"] for v in online.get("/api/bible").json()["versions"]] == ["KJV", "BBE", "ASNA"]
     assert online.get("/api/bible/available").json()[1]["installed"] is True
     passage = online.get("/api/bible/passage", params={"q": "john 3:16", "version": made.json()["id"]}).json()
     assert passage["verses"][0]["text"] == "Onyankopɔn dɔ wiase 16"
@@ -170,3 +170,24 @@ def test_new_passages_use_the_scripture_theme(online):
     assert again["is_scripture"] is False
     plain = online.post("/api/bible/present", json={"q": "john 3:17"}).json()
     assert online.get(f"/api/songs/{plain['id']}").json()["theme"]["is_default"] is True
+
+
+def test_details_are_read_before_downloading_and_kept_after(online, app):
+    head = '<bible translation="Asante Twi Nkwa Asem" status="Copyright Biblica 2020" site="https://example.org">'
+    calls = []
+
+    def fake(url, headers=None):
+        calls.append(headers)
+        if "api.github.com" in url:
+            return json.dumps({"tree": [{"path": "TwiAsanteBible.xml", "size": 4968863}]}).encode()
+        return (head + "<x/>").encode() if headers else beblia("Asante Twi Nkwa Asem")
+
+    app.state.services.bible_catalog = BibleCatalog(get=fake)
+    seen = online.get("/api/bible/details", params={"file": "TwiAsanteBible.xml"}).json()
+    assert seen["short"] == "ASNA" and seen["size"] == 4968863
+    assert seen["full_name"] == "Asante Twi Nkwa Asem" and seen["copyright"] == "Copyright Biblica 2020"
+    assert online.get("/api/bible/details", params={"file": "Nope.xml"}).status_code == 502
+    made = online.post("/api/bible/install", json={"file": "TwiAsanteBible.xml"}).json()
+    assert made["short"] == "ASNA" and made["full"] == "Asante Twi Nkwa Asem" and made["new"] is True
+    listed = online.get("/api/bible/available").json()[0]
+    assert listed["installed"] is True and listed["id"] == made["id"]
