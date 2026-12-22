@@ -1134,3 +1134,70 @@ button.more {
   margin-left: 4px;
   color: #4aa3ff;
 }
+
+/* ---- what the microphone heard, waiting to be shown */
+
+#heard-panel {
+  position: fixed;
+  right: 16px;
+  bottom: 52px;
+  z-index: 25;
+  width: min(460px, calc(100vw - 32px));
+  border: 1px solid #6a6a6a;
+  background: var(--header);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+}
+
+#heard-panel .head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-bottom: 1px solid var(--seam);
+  color: #e4572e;
+}
+
+#heard-panel .head .icon {
+  width: 14px;
+  height: 14px;
+}
+
+#heard-panel ul {
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+#heard-panel li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 10px;
+  border-bottom: 1px solid var(--edge);
+}
+
+#heard-panel li:last-child {
+  border-bottom: 0;
+}
+
+#heard-panel .what {
+  flex: 1;
+  min-width: 0;
+}
+
+#heard-panel .what .short {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#heard-panel .what p {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
