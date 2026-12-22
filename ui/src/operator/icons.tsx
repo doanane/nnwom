@@ -55,6 +55,23 @@ const PATHS: Record<string, string> = {
     "M4 4l16 16M10 6.2c.6-.1 1.3-.2 2-.2 5 0 8.5 4 9.5 6-.5 1-1.4 2.3-2.7 3.4M6.5 7.8C4.6 9 3.2 10.8 2.5 12c1 2 4.5 6 9.5 6 1.4 0 2.7-.3 3.8-.8M10 10a2.8 2.8 0 0 0 4 4",
 };
 
+/** A Bible in a blue tile with a white cross, as in other presentation programs. */
+export function BibleBadge({ size = 18 }: { size?: number }) {
+  return (
+    <svg className="bible-badge" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="bible-tile" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6cb2ff" />
+          <stop offset="1" stopColor="#2c63d6" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="1.5" width="20" height="21" rx="3.5" fill="url(#bible-tile)" />
+      <path d="M12 5.5v10M8.5 9h7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M6.5 18.5h11" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
+    </svg>
+  );
+}
+
 export type IconName = keyof typeof PATHS | (string & {});
 
 export function Icon({ name, className = "", style }: { name: IconName; className?: string; style?: CSSProperties }) {
