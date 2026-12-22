@@ -1,4 +1,13 @@
-## What's new in 1.20.0
+## What's new in 1.21.0
+
+- **Say a Bible place and it appears.** Turn on Listen in the Bible tab (or Settings > Listening), then say "Exodus chapter 5 verse 2" or "first John three sixteen". The verse goes on the screen after a short pause. Ordinary talk is ignored.
+- **Your Bibles are found for you.** The first time Nnwom starts it looks in EasyWorship's folders, Downloads, Documents and Desktop and adds every EasyWorship `.ewb` Bible it can read. "Find on this computer" in the Bibles window does it again. Adding many Bibles is now fast, and no longer leaves the Bible tab empty until you change tabs.
+- **A Bible table like EasyWorship's.** Pull the column edges to make them wider, click Reference or Scripture to sort either way.
+- **Themes in three lists:** Song, Scripture and Presentation, each with its own default theme, a search box, and sorting by title or date.
+- **Right-click a picture or video in Media:** Copy to Theme > Song Theme, Scripture Theme or Presentation Theme.
+- The Twi Bible is named TK, Twerɛ Kronkron.
+
+## Also in 1.20.0
 
 - **More Bibles.** Choose More available in the Bible list to download Twi, Ewe, Dagbani and Hausa Bibles, or import your own file (Beblia or Zefania XML, JSON, or text). Ghanaian letters are kept.
 - **Press V to show a verse.** Type `jn 3 16` and press Enter. Shift+Enter previews it, Ctrl+Enter schedules it.
