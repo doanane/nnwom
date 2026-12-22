@@ -16,7 +16,7 @@ export function isTextField(element: EventTarget | null): boolean {
 }
 
 /** Keyboard control. PageDown and PageUp are what presentation clickers send. */
-export function useShortcuts(op: Operator, extra: { search: () => void; finder: () => void; listen: () => void; type: () => void; auto: () => void }) {
+export function useShortcuts(op: Operator, extra: { search: () => void; finder: () => void; listen: () => void; type: () => void; auto: () => void; verse: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -39,6 +39,7 @@ export function useShortcuts(op: Operator, extra: { search: () => void; finder: 
       else if (key === "m") run = () => extra.listen();
       else if (key === "l") run = () => extra.type();
       else if (key === "a") run = () => extra.auto();
+      else if (key === "v") run = () => extra.verse();
       else if (key === "c") run = () => void op.liveCommand("chorus");
       else if (SCREENS[key]) run = () => !event.repeat && void op.liveCommand(SCREENS[key]);
       // Enter on a focused button presses that button instead.
