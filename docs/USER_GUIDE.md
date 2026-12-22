@@ -6,7 +6,7 @@ power cut. Saved songs work without internet.
 
 ## 1. Install
 
-1. Copy **`Nnwom-Setup-1.20.0.exe`** to the computer, for example on a USB drive.
+1. Copy **`Nnwom-Setup-1.21.0.exe`** to the computer, for example on a USB drive.
 2. Double-click it. If Windows says **Windows protected your PC**, press **More
    info**, then **Run anyway**. (Windows says this because the file is not signed
    with a paid certificate. Only run a copy you got from someone you trust.)
@@ -240,8 +240,8 @@ right, as a long list you can scroll.
    is highlighted, type `3`. The list jumps to Luke 5:3 as you type. `jn`, `1 cor` and
    `ps` work for the book, and typing a number straight after the book moves on to the
    chapter. Up and Down move one verse.
-2. **Or search the words.** Click the menu button beside the box and choose **Search the
-   words**, then type `the lord is spirit`. The matching verses are listed.
+2. **Or search the words.** Click the button beside the box once to switch to word search,
+   then type `the lord is spirit`. The matching verses are listed.
 3. Click a verse, or **Shift-click** to choose more (**Whole chapter** chooses them all).
    Double-click, or press **Enter** in the box, to put it on the projector.
    **Show** puts it live, **Preview** looks at it first, **Schedule** adds it to the
@@ -255,6 +255,22 @@ it instead of making a copy. The arrows move to the next or previous chapter.
 **Enter**. The words appear as you type. **Shift+Enter** previews, **Ctrl+Enter** adds it
 to the schedule. With no place typed, a few words find the verse and the arrow keys
 choose between the matches.
+
+**Say it and it appears.** Press **Listen** at the bottom of the Bible tab (or turn on
+*Show a Bible place when it is said* in Settings > Listening). When the pastor says
+"Exodus chapter 5 verse 2", "first John three sixteen" or "Romans 8:28 to 30", the verse
+goes on the screen after a short pause. A chapter with no verse, and ordinary talk, are
+ignored. It uses the microphone and speech engine chosen for Listen, and the Bible
+chosen in the Bible tab. Press Listen again to stop.
+
+**Your own Bibles.** Nnwom looks for EasyWorship `.ewb` files by itself the first time it
+starts, and again when you press **Find on this computer** in the Bibles window. The table
+can be sorted (click Reference or Scripture) and its columns pulled wider.
+
+**Themes.** The Themes tab has Song, Scripture and Presentation lists. Right-click a theme
+and choose *Make default* to say which one new songs, passages or presentations use.
+In Media, right-click a picture or video and choose **Copy to Theme** to put it in one of
+those themes.
 
 **Look.** Right-click a theme in the Themes tab and choose **Use for scripture**. New
 passages use it. To change one passage, drag a picture or video from Media onto it in the

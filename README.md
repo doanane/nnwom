@@ -58,6 +58,7 @@ word search (`love one another`) to find a verse. The **King James Version** and
 Verses are cut into slides of whole verses, in the theme you chose for scripture, and
 appear in the Presentations tab.
 
+- **Say it.** Press Listen in the Bible tab and say "Exodus chapter 5 verse 2": it appears.
 - **Press V anywhere**, type `jn 3 16`, press Enter: it is on the screen. Shift+Enter
   previews it, Ctrl+Enter schedules it.
 - **More Bibles.** Choose **More available...** in the Bible list to download Twi, Ewe,
@@ -157,7 +158,7 @@ familiar from the first minute.
 
 ## Install in five minutes
 
-1. Copy **`Nnwom-Setup-1.20.0.exe`** to the computer, for example on a USB drive.
+1. Copy **`Nnwom-Setup-1.21.0.exe`** to the computer, for example on a USB drive.
 2. Double-click it. If Windows says **Windows protected your PC**, press **More info**,
    then **Run anyway**. (Windows says this because the file is not signed with a paid
    certificate. Only run a copy you got from someone you trust.)
