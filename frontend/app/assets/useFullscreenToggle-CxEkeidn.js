@@ -1,1 +1,0 @@
-import{i as e}from"./socket-ClTSEBNk.js";var t=e();function n(){t.useEffect(()=>{let e=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()};return document.addEventListener(`dblclick`,e),()=>document.removeEventListener(`dblclick`,e)},[])}export{n as t};
