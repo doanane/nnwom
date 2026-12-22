@@ -4,7 +4,9 @@ schedule, a song search, and the controls (slides, screens and automatic slides)
 from datetime import date
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from pydantic import BaseModel, Field
 
+from app.api.bible import present_passage
 from app.api.songs import search as library_search
 from app.core.models import RemoteCommand
 from app.core.security import check_same_origin
@@ -81,6 +83,25 @@ def remote_search(s: ServicesDep, q: str = ""):
         {"song_id": r["song_id"], "title": r["title"], "artist": r["artist"]}
         for r in found
     ]
+
+
+class BibleShow(BaseModel):
+    q: str = Field(min_length=1, max_length=80)
+    version: str = Field(default="kjv", max_length=40)
+
+
+@router.get("/bible", dependencies=[Depends(require_pin)])
+def remote_bibles(s: ServicesDep):
+    """The Bibles on the laptop, to choose from on the phone."""
+    return [{"id": v["id"], "short": v["short"], "name": v["name"]} for v in s.bible.versions()]
+
+
+@router.post("/bible", dependencies=[Depends(require_pin)])
+def remote_bible(body: BibleShow, s: ServicesDep):
+    """Put a verse on the screen: "john 3:16" typed on the phone."""
+    made = present_passage(s, body.q, body.version)
+    s.live.set_live(made["id"], 0, "remote", **SHOW)
+    return made
 
 
 @router.post("/command", dependencies=[Depends(require_pin)])
