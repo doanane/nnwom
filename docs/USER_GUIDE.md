@@ -232,13 +232,20 @@ chosen song. Right-clicking a song does the same.
 
 The **Bible** tab puts scripture on the screen.
 
-1. Type a place the way you say it: `john 3:16`, `jn 3:16-18`, `1 cor 13`, `ps 23`,
-   `jude 5`. Press **Enter**. Or type a few words, such as `love one another`, to find
-   the verse. Or choose a book and chapter from the lists.
-2. Click a verse to choose it, **Shift-click** to choose more. With nothing chosen, all
-   the verses shown are used. Double-click a verse to show it at once.
-3. **Show** puts it on the projector, **Preview** looks at it first, **Schedule** adds it
-   to the service. You can also drag a verse into the schedule.
+The tab has the list of Bibles on the left and every verse of the chosen Bible on the
+right, as a long list you can scroll.
+
+1. **Type the place.** Click the box at the top left and type the book, for example
+   `luke`. Press **Tab**: the chapter is highlighted, type `5`. Press **Tab**: the verse
+   is highlighted, type `3`. The list jumps to Luke 5:3 as you type. `jn`, `1 cor` and
+   `ps` work for the book, and typing a number straight after the book moves on to the
+   chapter. Up and Down move one verse.
+2. **Or search the words.** Click the menu button beside the box and choose **Search the
+   words**, then type `the lord is spirit`. The matching verses are listed.
+3. Click a verse, or **Shift-click** to choose more (**Whole chapter** chooses them all).
+   Double-click, or press **Enter** in the box, to put it on the projector.
+   **Show** puts it live, **Preview** looks at it first, **Schedule** adds it to the
+   service. You can also drag a verse into the schedule.
 
 Each passage becomes a presentation named like `John 3:16-18 (KJV)`, with whole verses
 cut into slides and the reference at the bottom. Asking again for the same verses updates
