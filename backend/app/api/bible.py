@@ -2,11 +2,11 @@
 
 import re
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app.api import operator_router
-from app.library.bible import label, slides_for
+from app.library.bible import ALIASES, label, slides_for
 from app.library.bible_import import BibleFileError, MAX_BYTES, parse_bible
 from app.library.bible_online import OnlineError
 from app.library.messages import build_message
@@ -73,8 +73,8 @@ def bible_books(s: ServicesDep, version: str = "kjv"):
     """The translations, and the books of the chosen one with their verse counts."""
     versions = s.bible.versions()
     if not versions:
-        return {"versions": [], "books": []}
-    return {"versions": versions, "books": s.bible.books(version)}
+        return {"versions": [], "books": [], "aliases": {}}
+    return {"versions": versions, "books": s.bible.books(version), "aliases": ALIASES}
 
 
 @router.get("/bible/passage")
@@ -85,9 +85,15 @@ def passage(s: ServicesDep, q: str, version: str = "kjv"):
     return found
 
 
+@router.get("/bible/text")
+def whole_text(s: ServicesDep, version: str = "kjv"):
+    """Every verse of one Bible, for the scrolling list in the Bible tab."""
+    return _bible(s).text(version)
+
+
 @router.get("/bible/search")
-def search(s: ServicesDep, q: str, version: str = "kjv"):
-    return _bible(s).search(q, version)
+def search(s: ServicesDep, q: str, version: str = "kjv", limit: int = Query(default=40, ge=1, le=300)):
+    return _bible(s).search(q, version, limit)
 
 
 @router.post("/bible/present")
