@@ -111,18 +111,20 @@ def present(body: Present, s: ServicesDep):
 @router.post("/bible/spoken")
 def spoken(body: Spoken, s: ServicesDep):
     """The Bible place a speaker named in `text`, if any: "Exodus chapter 5 verse 2"."""
+    if not s.bible.versions():
+        return {"found": False, "matches": []}
     said = spoken_reference(body.text)
-    if not said or not s.bible.versions():
-        return {"found": False}
-    found = s.bible.lookup(said["q"], body.version)
-    if not found:
-        return {"found": False}
-    numbers = [v["n"] for v in found["verses"] if said["first"] <= v["n"] <= said["last"]]
+    found = s.bible.lookup(said["q"], body.version) if said else None
+    numbers = [v["n"] for v in found["verses"] if said["first"] <= v["n"] <= said["last"]] if found else []
     if not numbers:
-        return {"found": False}
+        # No place named: a quoted line of scripture may still be recognised.
+        return {"found": False, "matches": [{**m, "version": body.version} for m in s.bible.quote(body.text, body.version)]}
     first, last = numbers[0], numbers[-1]
     return {
         "found": True,
+        "implied": said["implied"],
+        "text": " ".join(v["text"] for v in found["verses"] if first <= v["n"] <= last)[:400],
+        "matches": [],
         "q": f"{found['book']} {found['chapter']}:{first}" + (f"-{last}" if last > first else ""),
         "reference": label(found["book"], found["chapter"], first, last),
         "version": body.version,

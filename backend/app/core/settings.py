@@ -34,6 +34,7 @@ DEFAULTS: dict[str, Any] = {
     "seeded_files": [],  # seed files already imported
     "seeded_media": [],  # built-in backgrounds already added
     "library_version": 0,  # the bundled song list already added
+    "scripture_confirm": True,  # a place that is heard waits to be accepted before it is shown
     "scripture_listen": False,  # a place spoken aloud ("John 3:16") is shown by itself
     "bibles_looked": False,  # the computer has been searched once for Bible files
     "check_updates": True,  # look for a newer Nnwom when it starts
@@ -61,6 +62,7 @@ DISPLAY_KEYS = (
     "highlight_words",
     "highlight_color",
     "scripture_listen",
+    "scripture_confirm",
 )
 
 

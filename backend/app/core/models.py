@@ -212,6 +212,7 @@ class SettingsPatch(BaseModel):
     follow_seconds: int | None = Field(default=None, ge=0, le=30)
     check_updates: bool | None = None
     scripture_listen: bool | None = None
+    scripture_confirm: bool | None = None
 
 
 class ThemeData(BaseModel):
