@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { Dialog } from "./Dialog";
 import { useDialogs } from "./dialogState";
+import { useOp } from "./store";
 import { BibleBadge, Icon } from "./icons";
 
 type Version = {
@@ -10,6 +11,7 @@ type Version = {
 };
 type Listed = { file: string; name: string; language: string; short: string; size: number; installed: boolean; id: string | null };
 type Details = { full_name?: string; copyright?: string; site?: string };
+type Finding = { running: boolean; found: number; done: number; added: number; old: number; failed: number; message: string };
 type Row = { key: string; short: string; name: string; language: string; installed: Version | null; listed: Listed | null };
 
 const failed = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.");
@@ -18,6 +20,7 @@ const megabytes = (bytes: number) => (bytes ? `${(bytes / 1024 / 1024).toFixed(1
 /** Bibles on this laptop, and others to read about, install or remove. */
 export function BiblesDialog() {
   const dialogs = useDialogs();
+  const op = useOp();
   const open = dialogs.current === "bibles";
   const picker = useRef<HTMLInputElement>(null);
   const [mine, setMine] = useState<Version[]>([]);
@@ -29,6 +32,8 @@ export function BiblesDialog() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [finding, setFinding] = useState<Finding | null>(null);
+  const ran = useRef(false);
 
   const look = useCallback(async () => {
     setMine((await api<{ versions: Version[] }>("GET", "/bible")).versions);
@@ -47,6 +52,38 @@ export function BiblesDialog() {
     setOnline(null);
     void look().catch((failure) => setError(failed(failure)));
   }, [open, look]);
+
+  // Bibles being added in the background (the search of this computer) appear as they arrive.
+  useEffect(() => {
+    if (open && op.biblesVersion) void look().catch(() => {});
+  }, [open, op.biblesVersion, look]);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const watch = async () => {
+      try {
+        const now = await api<Finding>("GET", "/bible/find");
+        if (!alive) return;
+        setFinding(now);
+        if (now.running) {
+          ran.current = true;
+          setTimeout(() => void watch(), 1200);
+        } else if (ran.current) {
+          ran.current = false;
+          await look();
+          dialogs.bumpBibles();
+        }
+      } catch {
+        /* the search is a bonus */
+      }
+    };
+    void watch();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, finding?.running, look]);
 
   const rows: Row[] = [
     ...mine.map((v) => ({ key: v.id, short: v.short, name: v.name, language: v.language, installed: v, listed: null })),
@@ -76,8 +113,9 @@ export function BiblesDialog() {
     setBusy(key);
     setError("");
     try {
-      await work();
+      const made = (await work()) as { id?: string } | undefined;
       await changed();
+      if (made?.id) setChosen(made.id); // the Bible just added is the one shown
     } catch (failure) {
       setError(failed(failure));
     } finally {
@@ -174,9 +212,23 @@ export function BiblesDialog() {
             {online === null && <li className="note">Looking for more…</li>}
             {online !== null && !wanted.length && <li className="note">Nothing matches.</li>}
           </ul>
-          <button type="button" disabled={busy !== null} onClick={() => picker.current?.click()}>
-            <Icon name="import" />Import Bible files…
-          </button>
+          <div className="bar">
+            <button type="button" disabled={busy !== null || Boolean(finding?.running)} onClick={() => void api("POST", "/bible/find").then((now) => setFinding(now as Finding)).catch((failure) => setError(failed(failure)))}>
+              <Icon name="search" />Find on this computer
+            </button>
+            <button type="button" disabled={busy !== null} onClick={() => picker.current?.click()}>
+              <Icon name="import" />Import files…
+            </button>
+          </div>
+          {finding && (finding.running || finding.message) && (
+            <p className="note" role="status">
+              {finding.running
+                ? finding.found
+                  ? `Adding Bible ${Math.min(finding.done + 1, finding.found)} of ${finding.found}…`
+                  : "Looking for Bibles…"
+                : `${finding.message}${finding.old ? ` ${finding.old} are in an old EasyWorship format Nnwom cannot read.` : ""}`}
+            </p>
+          )}
           <input
             ref={picker}
             type="file"
