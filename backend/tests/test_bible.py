@@ -17,7 +17,7 @@ def bible():
 
 @pytest.fixture
 def with_bible(app, client):
-    app.state.services.bible = Bible(FILE)
+    app.state.services.bible = Bible(FILE, app.state.services.data_dir / "bibles")
     return client
 
 
