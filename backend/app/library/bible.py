@@ -1,14 +1,16 @@
 """The Bibles that come with Nnwom, and how to find a verse in them.
 
-Two public-domain translations are included: the King James Version and the
-Bible in Basic English. Ask for a passage the way people say it ("john 3:16",
-"1 cor 13", "ps 23:1-3") or search for words in it.
+Two public-domain translations come with the app: the King James Version and the
+Bible in Basic English. More can be downloaded or imported; each is kept as one file
+in the data folder. Ask for a passage the way people say it ("john 3:16", "1 cor 13",
+"ps 23:1-3") or search for words in it.
 """
 
 from __future__ import annotations
 
 import gzip
 import json
+import os
 import re
 import threading
 from dataclasses import dataclass
@@ -52,6 +54,24 @@ def _squash(text: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text.lower())
 
 
+def book_index(text: str, names: list[str]) -> int | None:
+    """Which of `names` a typed book means: its name, a short form, or the start of one name."""
+    squashed = _squash(text)
+    if not squashed:
+        return None
+    for at, name in enumerate(names):
+        if _squash(name) == squashed:
+            return at
+    alias = ALIASES.get(squashed)
+    if alias in names:
+        return names.index(alias)
+    # "rom", "revel", "1 cor": the start of exactly one book
+    starts = [at for at, name in enumerate(names) if _squash(name).startswith(squashed)]
+    if len(starts) == 1 and len(squashed) >= 2:
+        return starts[0]
+    return None
+
+
 @dataclass(frozen=True)
 class Reference:
     book: int  # position in the Bible, 0 is Genesis
@@ -61,8 +81,9 @@ class Reference:
 
 
 class Bible:
-    def __init__(self, path: Path | None) -> None:
-        self._path = path
+    def __init__(self, path: Path | None, folder: Path | None = None) -> None:
+        self._path = path  # the Bibles that come with the app
+        self._folder = folder  # the ones added later, a file each
         self._lock = threading.Lock()
         self._versions: list[dict] | None = None
         self._lower: dict[str, list[tuple[int, int, int, str]]] = {}
@@ -77,13 +98,26 @@ class Bible:
                     with gzip.open(self._path, "rt", encoding="utf-8") as f:
                         versions = json.load(f)["versions"]
                     for version in versions:  # the Basic English text marks notes with *
+                        version["builtin"] = True
                         for book in version["books"]:
                             book["chapters"] = [[v.replace("*", "").strip() for v in c] for c in book["chapters"]]
+                if self._folder and self._folder.is_dir():
+                    for file in sorted(self._folder.glob("*.json.gz")):
+                        try:
+                            with gzip.open(file, "rt", encoding="utf-8") as f:
+                                added = json.load(f)
+                            if added["id"] not in {v["id"] for v in versions} and added["books"]:
+                                versions.append(added)
+                        except (OSError, ValueError, KeyError):
+                            continue  # a damaged file must not hide the other Bibles
                 self._versions = versions
             return self._versions
 
     def versions(self) -> list[dict]:
-        return [{"id": v["id"], "short": v["short"], "name": v["name"]} for v in self._load()]
+        return [
+            {"id": v["id"], "short": v["short"], "name": v["name"], "language": v.get("language", ""), "builtin": bool(v.get("builtin"))}
+            for v in self._load()
+        ]
 
     def _version(self, ident: str) -> dict:
         found = {v["id"]: v for v in self._load()}
@@ -92,6 +126,40 @@ class Bible:
         if found:
             return next(iter(found.values()))
         raise LookupError("There is no Bible in this copy of Nnwom.")
+
+    # ------------------------------------------------------ add and remove
+
+    def add(self, name: str, books: list[dict], short: str = "", language: str = "") -> dict:
+        """Keep a new Bible (from `parse_bible`). Returns its entry in `versions()`."""
+        if self._folder is None:
+            raise LookupError("This copy of Nnwom cannot keep more Bibles.")
+        name = name.strip()[:80] or "My Bible"
+        short = re.sub(r"[^\w-]", "", (short or name).upper())[:10] or "BIBLE"
+        taken = {v["id"] for v in self._load()}
+        base = re.sub(r"[^a-z0-9]", "", short.lower()) or "bible"
+        ident, number = base, 2
+        while ident in taken:
+            ident, number = f"{base}{number}", number + 1
+        version = {"id": ident, "short": short, "name": name, "language": language, "books": books}
+        self._folder.mkdir(parents=True, exist_ok=True)
+        target = self._folder / f"{ident}.json.gz"
+        part = target.with_suffix(".part")
+        with gzip.open(part, "wt", encoding="utf-8") as f:
+            json.dump(version, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(part, target)
+        with self._lock:
+            self._versions = None
+        return next(v for v in self.versions() if v["id"] == ident)
+
+    def remove(self, ident: str) -> None:
+        """Delete a Bible that was added. The two that come with the app stay."""
+        found = next((v for v in self._load() if v["id"] == ident), None)
+        if found is None or found.get("builtin") or self._folder is None:
+            raise LookupError("That Bible cannot be removed.")
+        (self._folder / f"{ident}.json.gz").unlink(missing_ok=True)
+        with self._lock:
+            self._versions = None
+            self._lower.pop(ident, None)
 
     def books(self, version: str) -> list[dict]:
         """Every book with the number of verses in each chapter, for the pickers."""
@@ -102,23 +170,6 @@ class Bible:
 
     # ---------------------------------------------------------- references
 
-    def _book_named(self, text: str, version: dict) -> int | None:
-        names = [b["name"] for b in version["books"]]
-        squashed = _squash(text)
-        if not squashed:
-            return None
-        for at, name in enumerate(names):
-            if _squash(name) == squashed:
-                return at
-        alias = ALIASES.get(squashed)
-        if alias:
-            return names.index(alias)
-        # "rom", "revel", "1 cor": the start of exactly one book
-        starts = [at for at, name in enumerate(names) if _squash(name).startswith(squashed)]
-        if len(starts) == 1 and len(squashed) >= 2:
-            return starts[0]
-        return None
-
     def parse(self, text: str, version: str = "kjv") -> Reference | None:
         """"john 3:16-18" and the like. None when it is not a reference to a real place."""
         found = _REFERENCE.match(text.strip().lower())
@@ -126,7 +177,7 @@ class Bible:
             return None
         data = self._version(version)
         # "1 john 3 16": a number in front of the book belongs to the book name
-        book = self._book_named(found["book"], data)
+        book = book_index(found["book"], [b["name"] for b in data["books"]])
         if book is None:
             return None
         chapters = data["books"][book]["chapters"]
@@ -171,7 +222,7 @@ class Bible:
 
     def search(self, text: str, version: str = "kjv", limit: int = 40) -> list[dict]:
         """Verses that have every word typed (the last word may be unfinished)."""
-        words = re.findall(r"[a-z0-9']+", text.lower())
+        words = re.findall(r"[\w'\u2019]+", text.lower())
         if not words:
             return []
         data = self._version(version)
