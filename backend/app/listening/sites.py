@@ -231,6 +231,10 @@ class SiteFinder:
 
     # ------------------------------------------------------- Gospel Ghana
 
+    def ghospel_blocked(self) -> bool:
+        """True while Gospel Ghana is refusing this program."""
+        return time.monotonic() < self._ghospel_off_until
+
     def ghospel_titles(self) -> list[dict]:
         """Every song Gospel Ghana has: {"t": title, "u": address, "c": group}."""
         if not self._index or time.monotonic() - self._index_at > _INDEX_FOR:
