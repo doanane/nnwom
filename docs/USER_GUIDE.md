@@ -6,7 +6,7 @@ power cut. Saved songs work without internet.
 
 ## 1. Install
 
-1. Copy **`Nnwom-Setup-1.19.0.exe`** to the computer, for example on a USB drive.
+1. Copy **`Nnwom-Setup-1.20.0.exe`** to the computer, for example on a USB drive.
 2. Double-click it. If Windows says **Windows protected your PC**, press **More
    info**, then **Run anyway**. (Windows says this because the file is not signed
    with a paid certificate. Only run a copy you got from someone you trust.)
@@ -238,16 +238,37 @@ The **Bible** tab puts scripture on the screen.
 2. Click a verse to choose it, **Shift-click** to choose more. With nothing chosen, all
    the verses shown are used. Double-click a verse to show it at once.
 3. **Show** puts it on the projector, **Preview** looks at it first, **Schedule** adds it
-   to the service.
+   to the service. You can also drag a verse into the schedule.
 
 Each passage becomes a presentation named like `John 3:16-18 (KJV)`, with whole verses
-cut into slides and the reference at the bottom. It uses your default theme, so it looks
-like everything else, and asking again for the same verses updates it instead of making
-a copy. The arrows move to the next or previous chapter.
+cut into slides and the reference at the bottom. Asking again for the same verses updates
+it instead of making a copy. The arrows move to the next or previous chapter.
 
-The **King James Version** and the **Bible in Basic English** come with Nnwom (both public
-domain) and need no internet. Other translations are not included because most are
-copyrighted. To use one, make a presentation and paste the verses.
+**Fast.** Press **V** anywhere (or Live > Show a verse), type `jn 3 16`, and press
+**Enter**. The words appear as you type. **Shift+Enter** previews, **Ctrl+Enter** adds it
+to the schedule. With no place typed, a few words find the verse and the arrow keys
+choose between the matches.
+
+**Look.** Right-click a theme in the Themes tab and choose **Use for scripture**. New
+passages use it. To change one passage, drag a picture or video from Media onto it in the
+schedule, just as with a song. The Themes tab can be sorted by name or by newest.
+
+**More Bibles.** The **King James Version** and the **Bible in Basic English** come with
+Nnwom (both public domain) and need no internet. Choose **More available...** at the end
+of the Bible list to:
+
+- download a Bible in Twi (Asante, Akuapem and others), Ewe, Dagbani or Hausa from the
+  Beblia project on GitHub (needs internet once), or
+- **Import a Bible file** from this laptop. Nnwom reads Beblia and Zefania XML, JSON, and
+  text with a verse on each line (`John 3:16 For God so loved...`).
+
+A Bible you add stays on this laptop, can be removed again, and keeps letters such as
+ɛ and ɔ. Most modern translations (NIV, ESV and so on) are copyrighted and are not
+included. EasyWorship's own `.ewb` files cannot be opened. If you have the translation as
+XML or text, import that.
+
+**Phone.** The **Bible** tab on the phone remote takes a place such as `john 3:16` and
+puts it on the screen.
 
 ## Presentations (sermon notes)
 
