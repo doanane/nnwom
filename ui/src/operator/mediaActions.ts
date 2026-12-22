@@ -7,7 +7,7 @@ import type { MediaItem, Song, ThemeRow } from "./types";
 
 /** A theme's settings without the extras the server adds. */
 function themeData(theme: Record<string, unknown>) {
-  const { id: _id, name: _name, media: _media, is_default: _default, ...data } = theme;
+  const { id: _id, name: _name, media: _media, is_default: _default, is_scripture: _scripture, ...data } = theme;
   return data;
 }
 
