@@ -98,6 +98,8 @@ def test_only_added_bibles_can_be_removed(tmp_path):
 def test_file_names_of_the_list_become_clear_names():
     assert describe("TwiAsanteBible.xml")["name"] == "Twi Asante"
     assert describe("Ewe2014Bible.xml")["name"] == "Ewe 2014"
+    kronkron = describe("TwiKronkronBible.xml")
+    assert (kronkron["short"], kronkron["name"]) == ("TK", "Twerɛ Kronkron")
     assert describe("DagbaniBible.xml")["language"] == "Dagbani"
     assert describe("DagbaniBible.xml")["url"].endswith("/master/DagbaniBible.xml")
     for other in ("GaelicABGBible.xml", "GarhwaliBible.xml", "FrenchBible.xml", "../TwiBible.xml", "Twi.xml"):
