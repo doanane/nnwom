@@ -705,10 +705,35 @@ button.more {
   color: #fff;
 }
 
-.verse-box .compact {
+.tree .verse-box {
+  gap: 6px;
+  padding: 3px 6px;
+}
+
+.tree .verse-box button.mode {
   flex: none;
-  border: 0;
-  background: none;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: #4aa3ff;
+}
+
+.tree .verse-box button.mode:hover {
+  background: var(--hover);
+}
+
+.tree .verse-box button.mode .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.tree button .bible-badge {
+  flex: none;
+}
+
+.tree button.active .bible-badge {
+  filter: brightness(1.15);
 }
 
 .tree .more-bibles {
@@ -908,9 +933,8 @@ button.more {
   flex: none;
 }
 
-.bible-list .mark .icon {
-  width: 12px;
-  height: 12px;
+.bible-list .mark .bible-badge {
+  display: block;
 }
 
 #bibles {
