@@ -158,7 +158,7 @@ async def import_file(name: str, request: Request, s: ServicesDep, short: str = 
     except BibleFileError as error:
         raise HTTPException(422, str(error)) from error
     stem = re.sub(r"Bible$", "", re.sub(r"\.[A-Za-z0-9]+$", "", name.replace("\\", "/").rsplit("/", 1)[-1]), flags=re.I)
-    return _keep(s, parsed, short or stem or parsed["name"])
+    return _keep(s, parsed, short or parsed.get("short") or stem or parsed["name"], parsed.get("language", ""))
 
 
 @router.delete("/bible/versions/{version}", status_code=204)
