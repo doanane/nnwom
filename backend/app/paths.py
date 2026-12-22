@@ -31,6 +31,7 @@ if INSTALLED:
     MODELS: Path | None = _PROGRAM / "models" if (_PROGRAM / "models").is_dir() else None
     CATALOG = _PROGRAM / "catalog" / "gospel.csv"
     LIBRARY = _PROGRAM / "library" / "songs.jsonl.gz"  # the songs that come with the app
+    BIBLE = _PROGRAM / "library" / "bible.json.gz"  # the Bibles that come with the app
 else:
     _ROOT = Path(__file__).resolve().parents[2]
     HOME = _ROOT / "data"
@@ -41,3 +42,4 @@ else:
     MODELS = None  # kept inside the data folder
     CATALOG = _ROOT / "data" / "catalog" / "gospel.csv"
     LIBRARY = _ROOT / "data" / "library" / "songs.jsonl.gz"
+    BIBLE = _ROOT / "data" / "library" / "bible.json.gz"
