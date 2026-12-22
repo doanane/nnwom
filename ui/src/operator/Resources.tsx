@@ -22,7 +22,7 @@ const TABS = [
 export type TabName = (typeof TABS)[number][0];
 
 /** The bottom area: Songs, Bible, Online, Media, Themes, Presentations and the AI Assistant. */
-export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessage }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null) => void; onEditMessage: (id: string) => void }) {
+export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessage }: { tab: TabName; onTab: (tab: TabName) => void; onEdit: (songId: string) => void; onNew: () => void; onEditTheme: (theme: ThemeRow | null, kind?: string) => void; onEditMessage: (id: string) => void }) {
   const audio = useAudio();
   const [height, setHeight] = useState(() => Number(localStorage.getItem("nnwom-resources")) || 0);
 

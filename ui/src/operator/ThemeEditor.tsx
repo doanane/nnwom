@@ -29,9 +29,10 @@ type Form = {
   dim: number;
   transition: string;
   show_footer: boolean;
+  kind: string;
 };
 
-function fromTheme(theme: ThemeRow | undefined, name: string): Form {
+function fromTheme(theme: ThemeRow | undefined, name: string, kind = "song"): Form {
   const t = (theme ?? {}) as Record<string, unknown>;
   return {
     name,
@@ -52,11 +53,12 @@ function fromTheme(theme: ThemeRow | undefined, name: string): Form {
     dim: (t.dim as number) ?? 0,
     transition: (t.transition as string) ?? "fade",
     show_footer: Boolean(t.show_footer),
+    kind: (t.kind as string) ?? kind,
   };
 }
 
 /** The theme editor: how the words and the background look. `theme` is null for a new one. */
-export function ThemeEditor({ open, theme, onClose }: { open: boolean; theme: ThemeRow | null; onClose: () => void }) {
+export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; theme: ThemeRow | null; kind?: string; onClose: () => void }) {
   const op = useOp();
   const { toast } = useToast();
   const importing = useImporting();
@@ -67,7 +69,7 @@ export function ThemeEditor({ open, theme, onClose }: { open: boolean; theme: Th
     if (!open) return;
     void op.loadMedia();
     const base = theme ?? op.themes.find((t) => t.is_default);
-    setForm(fromTheme(base, theme?.name ?? ""));
+    setForm({ ...fromTheme(base, theme?.name ?? "", kind), kind: theme?.kind ?? kind ?? "song" });
     setError("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, theme]);
@@ -131,6 +133,12 @@ export function ThemeEditor({ open, theme, onClose }: { open: boolean; theme: Th
           <div className="grid">
             <label htmlFor="th-name">Name</label>
             <input id="th-name" type="text" maxLength={60} required value={form.name} onChange={(e) => set("name", e.target.value)} />
+            <label htmlFor="th-kind">Used for</label>
+            <select id="th-kind" value={form.kind} onChange={(e) => set("kind", e.target.value)}>
+              <option value="song">Songs</option>
+              <option value="scripture">Scripture</option>
+              <option value="presentation">Presentations</option>
+            </select>
             <label htmlFor="th-font">Font</label>
             <select id="th-font" value={form.font} onChange={(e) => set("font", e.target.value)}>
               {FONTS.map((f) => <option key={f}>{f}</option>)}
