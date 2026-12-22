@@ -1,6 +1,6 @@
 ## What's new in 1.21.0
 
-- **Say a Bible place and it appears.** Turn on Listen in the Bible tab (or Settings > Listening), then say "Exodus chapter 5 verse 2" or "first John three sixteen". The verse goes on the screen after a short pause. Ordinary talk is ignored.
+- **Say a Bible place and it is offered.** Turn on Listen in the Bible tab (or Settings > Listening), then say "Exodus chapter 5 verse 2", "John 316" or just "Psalm 23". A small box offers Show or Preview; a book said badly is still understood, and a quoted line of scripture lists the matching verses. Settings can show a named place at once instead.
 - **Your Bibles are found for you.** The first time Nnwom starts it looks in EasyWorship's folders, Downloads, Documents and Desktop and adds every EasyWorship `.ewb` Bible it can read. "Find on this computer" in the Bibles window does it again. Adding many Bibles is now fast, and no longer leaves the Bible tab empty until you change tabs.
 - **A Bible table like EasyWorship's.** Pull the column edges to make them wider, click Reference or Scripture to sort either way.
 - **Themes in three lists:** Song, Scripture and Presentation, each with its own default theme, a search box, and sorting by title or date.

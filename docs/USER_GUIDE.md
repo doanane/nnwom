@@ -258,10 +258,13 @@ choose between the matches.
 
 **Say it and it appears.** Press **Listen** at the bottom of the Bible tab (or turn on
 *Show a Bible place when it is said* in Settings > Listening). When the pastor says
-"Exodus chapter 5 verse 2", "first John three sixteen" or "Romans 8:28 to 30", the verse
-goes on the screen after a short pause. A chapter with no verse, and ordinary talk, are
-ignored. It uses the microphone and speech engine chosen for Listen, and the Bible
-chosen in the Bible tab. Press Listen again to stop.
+"Exodus chapter 5 verse 2", "John 316" or "Romans 8:28 to 30", the place appears in a
+small box with **Show** and **Preview**. Say only "Psalm 23" and it offers verse 1. A book
+said badly ("Galations") is still understood. If a line of scripture is quoted without
+naming the place, the verses that match are listed to choose from. To show a named place
+at once, turn off *Ask before showing it* in Settings > Listening. It uses the microphone
+and speech engine chosen for Listen, and the Bible chosen in the Bible tab. Press Listen
+again to stop.
 
 **Your own Bibles.** Nnwom looks for EasyWorship `.ewb` files by itself the first time it
 starts, and again when you press **Find on this computer** in the Bibles window. The table
