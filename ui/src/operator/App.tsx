@@ -9,6 +9,7 @@ import { Tour } from "./Tour";
 import { SettingsDialog } from "./SettingsDialog";
 import { UpdatesProvider } from "./Updates";
 import { BiblesDialog } from "./BiblesDialog";
+import { ScriptureListener } from "./ScriptureListener";
 import { VerseDialog } from "./VerseDialog";
 import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
@@ -52,7 +53,7 @@ function Screen() {
   const importing = useImporting();
   const picker = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState<{ id: string | null } | null>(null);
-  const [themeEditing, setThemeEditing] = useState<{ theme: ThemeRow | null } | null>(null);
+  const [themeEditing, setThemeEditing] = useState<{ theme: ThemeRow | null; kind?: string } | null>(null);
   const editSong = (id: string | null) => setEditing({ id });
   const [messageEditing, setMessageEditing] = useState<{ id: string } | null>(null);
   const editMessage = (id: string) => setMessageEditing({ id });
@@ -83,18 +84,19 @@ function Screen() {
         <Preview onEdit={editSong} />
         <Live />
       </Workspace>
-      <Resources tab={tab} onTab={setTab} onEdit={editSong} onNew={() => editSong(null)} onEditTheme={(theme) => setThemeEditing({ theme })} onEditMessage={editMessage} />
+      <Resources tab={tab} onTab={setTab} onEdit={editSong} onNew={() => editSong(null)} onEditTheme={(theme, kind) => setThemeEditing({ theme, kind })} onEditMessage={editMessage} />
       <MessageEditor open={messageEditing !== null} messageId={messageEditing?.id ?? null} onClose={() => setMessageEditing(null)} />
       <SettingsDialog />
       <CountdownDialog />
       <BiblesDialog />
       <VerseDialog />
+      <ScriptureListener />
       <RemoteDialog />
       <LogDialog />
       <HelpDialog />
       <Tour />
       <SongEditor open={editing !== null} songId={editing?.id ?? null} onClose={() => setEditing(null)} />
-      <ThemeEditor open={themeEditing !== null} theme={themeEditing?.theme ?? null} onClose={() => setThemeEditing(null)} />
+      <ThemeEditor open={themeEditing !== null} theme={themeEditing?.theme ?? null} kind={themeEditing?.kind} onClose={() => setThemeEditing(null)} />
     </>
   );
 }
