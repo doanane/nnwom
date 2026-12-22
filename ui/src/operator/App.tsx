@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioProvider, useAudio } from "./audio";
 import { UiProvider, useUi } from "./uiState";
-import { DialogProvider } from "./dialogState";
+import { DialogProvider, useDialogs } from "./dialogState";
 import { useImporting } from "./importing";
 import { MessageEditor } from "./MessageEditor";
 import { ScheduleFilesProvider, useScheduleFiles } from "./ScheduleFiles";
 import { Tour } from "./Tour";
 import { SettingsDialog } from "./SettingsDialog";
 import { UpdatesProvider } from "./Updates";
+import { BiblesDialog } from "./BiblesDialog";
+import { VerseDialog } from "./VerseDialog";
 import { CountdownDialog, HelpDialog, LogDialog, RemoteDialog } from "./SmallDialogs";
 import { SongEditor } from "./SongEditor";
 import { ThemeEditor } from "./ThemeEditor";
@@ -31,6 +33,7 @@ function Screen() {
   const ui = useUi();
   const { tab, setTab } = ui;
   const audio = useAudio();
+  const dialogs = useDialogs();
   const projector = useProjector();
   useLetterKeys();
   useShortcuts(op, {
@@ -42,6 +45,7 @@ function Screen() {
     listen: () => void audio.finder.toggleListening(),
     type: () => ui.setLiveType(true),
     auto: () => void audio.follower.toggleFollowing(),
+    verse: () => dialogs.open("verse"),
   });
   useEffect(() => guardFileDrops(), []);
 
@@ -83,6 +87,8 @@ function Screen() {
       <MessageEditor open={messageEditing !== null} messageId={messageEditing?.id ?? null} onClose={() => setMessageEditing(null)} />
       <SettingsDialog />
       <CountdownDialog />
+      <BiblesDialog />
+      <VerseDialog />
       <RemoteDialog />
       <LogDialog />
       <HelpDialog />
