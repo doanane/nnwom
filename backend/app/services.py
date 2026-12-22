@@ -17,6 +17,7 @@ from app.library.messages import BLANK, apply_design
 from app.library.parser import build_slides, export_song, resolve_order
 from app.library.search import SearchEngine
 from app.library.bible import Bible
+from app.library.bible_find import Finder
 from app.library.bible_online import BibleCatalog
 from app.library.bundled import import_library
 from app.library.songs import SongStore, import_seed_files
@@ -97,7 +98,18 @@ class Services:
         self._library_file = library_file
         self.bible = Bible(bible_file, data_dir / "bibles")
         self.bible_catalog = BibleCatalog()
+        self.bible_finder = Finder(self.bible, lambda: self.hub.publish({"type": "bibles"}))
+        if catalog_file and not self.settings.get("bibles_looked"):
+            # The first time, look for Bibles the church already has (EasyWorship's, for one).
+            threading.Thread(target=self._look_for_bibles, daemon=True).start()
         threading.Thread(target=self._add_bundled_songs, daemon=True).start()
+
+    def _look_for_bibles(self) -> None:
+        try:
+            self.bible_finder.start(wait=True)
+            self.settings.set("bibles_looked", True)
+        except Exception:  # a bonus; never stop the app for it
+            logging.getLogger(__name__).exception("Could not look for Bibles")
 
     def _add_bundled_songs(self) -> None:
         publish = lambda: self.hub.publish({"type": "songs"})
