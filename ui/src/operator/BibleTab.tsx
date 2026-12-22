@@ -1,18 +1,32 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { api } from "./api";
 import { useDialogs } from "./dialogState";
 import { dragProps } from "./dnd";
 import { BibleBadge, Icon } from "./icons";
+import { useHeard } from "./ScriptureListener";
+import { useOp } from "./store";
 import { useToast } from "./Toast";
 import { useVerses, type VerseRef } from "./verse";
 
-type Version = { id: string; short: string; name: string };
+type Version = { id: string; short: string; name: string; verses: number };
 type Text = { id: string; short: string; books: { name: string; chapters: string[][] }[] };
 type Hit = { reference: string; text: string };
 type Loc = { b: number; c: number; v: number };
 
 const ROW = 48;
 const cache = new Map<string, Text>();
+const sizes = new Map<string, number>(); // how many verses each cached text had
+const WIDTHS: [number, number] = [96, 150];
+const collator = new Intl.Collator(undefined, { sensitivity: "base" });
+type Sort = { by: "ref" | "words"; desc: boolean };
+
+const saved = <T,>(key: string, fallback: T): T => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
 
 const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
 const bookLabel = (name: string) => (name === "Psalms" ? "Psalm" : name);
@@ -21,7 +35,13 @@ const bookLabel = (name: string) => (name === "Psalms" ? "Psalm" : name);
 export function BibleTab() {
   const { attempt } = useToast();
   const dialogs = useDialogs();
+  const op = useOp();
   const verses = useVerses();
+  const heard = useHeard();
+  const stamp = op.biblesVersion + dialogs.biblesVersion; // changes when Bibles are added or removed, here or elsewhere
+  const listening = Boolean(op.settings?.scripture_listen);
+  const [sort, setSort] = useState<Sort>(() => saved("nnwom-bible-sort", { by: "ref", desc: false }));
+  const [widths, setWidths] = useState<[number, number]>(() => saved("nnwom-bible-cols", WIDTHS));
   const [versions, setVersions] = useState<Version[]>([]);
   const [aliases, setAliases] = useState<Record<string, string>>({});
   const [version, setVersion] = useState(() => localStorage.getItem("nnwom-bible") || "kjv");
@@ -37,17 +57,35 @@ export function BibleTab() {
   const list = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({ top: 0, height: 400 });
 
+  // The list of Bibles. What is on the screen stays until the new list arrives.
   useEffect(() => {
-    cache.clear();
+    let current = true;
     void attempt(async () => {
       const info = await api<{ versions: Version[]; aliases: Record<string, string> }>("GET", "/bible");
+      if (!current) return;
+      for (const v of info.versions) {
+        if (sizes.get(v.id) !== v.verses) cache.delete(v.id); // changed or new: read it again
+        sizes.set(v.id, v.verses);
+      }
       setVersions(info.versions);
       setAliases(info.aliases);
     });
+    return () => {
+      current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dialogs.biblesVersion]);
+  }, [stamp]);
+
+  // The chosen Bible is no longer here (removed): use the first one.
+  useEffect(() => {
+    if (versions.length && !versions.some((v) => v.id === version)) {
+      localStorage.setItem("nnwom-bible", versions[0].id);
+      setVersion(versions[0].id);
+    }
+  }, [versions, version]);
 
   useEffect(() => {
+    if (!versions.some((v) => v.id === version)) return;
     let current = true;
     const known = cache.get(version);
     if (known) {
@@ -63,7 +101,9 @@ export function BibleTab() {
       current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, dialogs.biblesVersion]);
+  }, [version, versions]);
+
+  const inPlaces = mode === "place";
 
   // Where each verse sits in the one long list.
   const locs = useMemo(() => {
@@ -77,6 +117,64 @@ export function BibleTab() {
     return map;
   }, [locs]);
   const flat = (b: number, c: number, v: number) => starts.get(`${b}:${c}:${v}`) ?? starts.get(`${b}:${c}:1`) ?? starts.get(`${b}:1:1`) ?? 0;
+
+  // The order the rows are shown in: by place (the Bible's own order) or by the words, either way round.
+  const count = inPlaces ? locs.length : hits.length;
+  const order = useMemo(() => {
+    if (sort.by === "ref" && !sort.desc) return null;
+    const rows = Array.from({ length: count }, (_, i) => i);
+    if (sort.by === "ref") return rows.reverse();
+    const words = rows.map((i) => (inPlaces ? text!.books[locs[i].b].chapters[locs[i].c - 1][locs[i].v - 1] : hits[i].text));
+    rows.sort((a, b) => collator.compare(words[a], words[b]));
+    return sort.desc ? rows.reverse() : rows;
+  }, [count, sort, inPlaces, text, locs, hits]);
+  const inverse = useMemo(() => {
+    if (!order) return null;
+    const back = new Array<number>(order.length);
+    order.forEach((k, i) => (back[k] = i));
+    return back;
+  }, [order]);
+  const at = (i: number) => (order ? order[i] : i); // the verse shown in row i
+  const rankOf = (k: number) => (inverse ? inverse[k] : k); // the row a verse is shown in
+  const reveal = (row: number) => {
+    const area = list.current;
+    if (!area) return;
+    if (row * ROW < area.scrollTop) area.scrollTop = row * ROW;
+    else if ((row + 1) * ROW > area.scrollTop + area.clientHeight) area.scrollTop = (row + 1) * ROW - area.clientHeight;
+  };
+  const sortBy = (by: Sort["by"]) => {
+    const next = sort.by === by ? { by, desc: !sort.desc } : { by, desc: false };
+    localStorage.setItem("nnwom-bible-sort", JSON.stringify(next));
+    setSort(next);
+  };
+  const widen = (which: 0 | 1) => (event: PointerEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const grip = event.currentTarget;
+    grip.setPointerCapture(event.pointerId);
+    const from = event.clientX;
+    const start = widths[which];
+    const move = (e: globalThis.PointerEvent) => {
+      const next: [number, number] = [...widths];
+      next[which] = Math.max(56, Math.min(420, start + e.clientX - from));
+      setWidths(next);
+    };
+    const done = (e: globalThis.PointerEvent) => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", done);
+      const next: [number, number] = [...widths];
+      next[which] = Math.max(56, Math.min(420, start + e.clientX - from));
+      localStorage.setItem("nnwom-bible-cols", JSON.stringify(next));
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", done);
+  };
+  const resetWidth = (which: 0 | 1) => () => {
+    const next: [number, number] = [...widths];
+    next[which] = WIDTHS[which];
+    localStorage.setItem("nnwom-bible-cols", JSON.stringify(next));
+    setWidths(next);
+  };
 
   const here = locs[Math.min(sel[0], Math.max(0, locs.length - 1))];
   const book = here && text ? text.books[here.b] : null;
@@ -97,9 +195,10 @@ export function BibleTab() {
       const at = Math.max(0, Math.min(locs.length - 1, i));
       setSel((now) => (extend && locs[now[0]]?.b === locs[at]?.b && locs[now[0]]?.c === locs[at]?.c ? [now[0], at] : [at, at]));
       const area = list.current;
-      if (area) area.scrollTop = Math.max(0, at * ROW - area.clientHeight / 2 + ROW / 2);
+      if (area) area.scrollTop = Math.max(0, rankOf(at) * ROW - area.clientHeight / 2 + ROW / 2);
     },
-    [locs],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [locs, inverse],
   );
 
   // The place last seen comes back when the tab is opened again.
@@ -196,11 +295,11 @@ export function BibleTab() {
       act(event.shiftKey ? "preview" : "show");
     } else if (key === "ArrowDown" || key === "ArrowUp") {
       event.preventDefault();
-      go(sel[0] + (key === "ArrowDown" ? 1 : -1), event.shiftKey);
+      go(at(Math.max(0, Math.min(locs.length - 1, rankOf(sel[0]) + (key === "ArrowDown" ? 1 : -1)))), event.shiftKey);
       typed.current = "";
     } else if (key === "PageDown" || key === "PageUp") {
       event.preventDefault();
-      go(sel[0] + (key === "PageDown" ? 10 : -10));
+      go(at(Math.max(0, Math.min(locs.length - 1, rankOf(sel[0]) + (key === "PageDown" ? 10 : -10)))));
     } else if (key === "ArrowRight" || key === "ArrowLeft") {
       event.preventDefault();
       const next = part + (key === "ArrowRight" ? 1 : -1);
@@ -246,8 +345,6 @@ export function BibleTab() {
 
   // ------------------------------------------------------------------ rows
 
-  const inPlaces = mode === "place";
-  const count = inPlaces ? locs.length : hits.length;
   const row = (i: number) => {
     if (inPlaces) {
       const l = locs[i];
@@ -292,14 +389,15 @@ export function BibleTab() {
   const from = Math.max(0, Math.floor(scroll.top / ROW) - 4);
   const to = Math.min(count, from + Math.ceil(scroll.height / ROW) + 8);
   const rows = [];
-  for (let i = from; i < to; i++) {
+  for (let n = from; n < to; n++) {
+    const i = at(n);
     const r = row(i);
     rows.push(
       <div
-        key={i}
+        key={n}
         role="row"
         className={`verse-row${chosen(i) ? " on" : ""}`}
-        style={{ top: i * ROW }}
+        style={{ top: n * ROW }}
         onClick={(event) => pick(i, event.shiftKey)}
         onDoubleClick={() => {
           pick(i, false);
@@ -357,7 +455,9 @@ export function BibleTab() {
                   if (e.key === "Enter") act(e.shiftKey ? "preview" : "show");
                   else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                     e.preventDefault();
-                    setHit((h) => Math.max(0, Math.min(hits.length - 1, h + (e.key === "ArrowDown" ? 1 : -1))));
+                    const next = Math.max(0, Math.min(hits.length - 1, rankOf(hit) + (e.key === "ArrowDown" ? 1 : -1)));
+                    reveal(next);
+                    setHit(at(next));
                   }
                 }}
               />
@@ -378,19 +478,46 @@ export function BibleTab() {
         ))}
         <button type="button" id="bible-more" className="more-bibles" onClick={() => dialogs.open("bibles")}>More Available…</button>
       </aside>
-      <div className="content">
+      <div className="content" style={{ "--c1": `${widths[0]}px`, "--c2": `${widths[1]}px` } as CSSProperties}>
         <div className="verse-head" role="row">
-          <span className="tr">Transl…</span>
-          <span className="rf">Reference</span>
-          <span className="words">Scripture</span>
+          <span className="tr" role="columnheader">
+            Transl…
+            <i className="grip" title="Drag to change the width" onPointerDown={widen(0)} onDoubleClick={resetWidth(0)} />
+          </span>
+          <span className={`rf sortable${sort.by === "ref" ? ` sorted ${sort.desc ? "down" : "up"}` : ""}`} role="columnheader" aria-sort={sort.by === "ref" ? (sort.desc ? "descending" : "ascending") : "none"} onClick={() => sortBy("ref")}>
+            Reference
+            <i className="grip" title="Drag to change the width" onPointerDown={widen(1)} onClick={(e) => e.stopPropagation()} onDoubleClick={resetWidth(1)} />
+          </span>
+          <span className={`words sortable${sort.by === "words" ? ` sorted ${sort.desc ? "down" : "up"}` : ""}`} role="columnheader" aria-sort={sort.by === "words" ? (sort.desc ? "descending" : "ascending") : "none"} onClick={() => sortBy("words")}>
+            Scripture
+          </span>
         </div>
         <div ref={list} id="bible-verses" role="grid" onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
           <div style={{ height: count * ROW, position: "relative" }}>{rows}</div>
+          {!text && versions.length > 0 && <p className="note">Opening the Bible…</p>}
+          {!versions.length && <p className="note">No Bible is here yet. Choose More Available and add one.</p>}
           {!inPlaces && words.trim() && !hits.length && <p className="note">No verse has those words.</p>}
         </div>
         <div className="library-footer">
           <span className="count">{inPlaces ? `${locs.length} references` : `${hits.length} found`}</span>
+          {listening && (
+            <span className="hearing" role="status" title="A place you say aloud is shown on the screen">
+              <Icon name="mic" />
+              {heard.words || "Listening for a place"}
+            </span>
+          )}
           <span className="spacer" />
+          <button
+            id="bible-listen"
+            type="button"
+            className={listening ? "on" : ""}
+            aria-pressed={listening}
+            title={listening ? "Stop listening for a place" : "Show a place when it is said aloud, such as John 3:16"}
+            onClick={() => void attempt(() => api("PATCH", "/settings", { scripture_listen: !listening }))}
+          >
+            <Icon name="mic" />
+            Listen
+          </button>
           {inPlaces && <button type="button" onClick={wholeChapter}>Whole chapter</button>}
           <button id="bible-show" type="button" className="primary" onClick={() => act("show")}><Icon name="send" />Show</button>
           <button id="bible-preview" type="button" onClick={() => act("preview")}>Preview</button>
