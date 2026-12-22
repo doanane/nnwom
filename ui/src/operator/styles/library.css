@@ -842,8 +842,79 @@ button.more {
   color: var(--muted);
 }
 
-.bible-list.available {
-  max-height: 30vh;
+.bibles-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 12px;
+  height: 54vh;
+}
+
+.bibles-left,
+.bibles-right {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bibles-left .bar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.bibles-left .bible-list {
+  flex: 1;
+  max-height: none;
+  margin: 0;
+}
+
+.bibles-right {
+  padding: 4px 10px;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  background: var(--box);
+  line-height: 1.45;
+}
+
+.bibles-right h3 {
+  margin: 4px 0;
+  color: #b9a5ff;
+  font-size: 16px;
+}
+
+.bibles-right p {
+  margin: 0;
+}
+
+.bibles-right .done {
+  color: #6fd08c;
+}
+
+.bibles-right .bar {
+  margin-top: 10px;
+}
+
+.bible-list li {
+  cursor: default;
+}
+
+.bible-list li.on {
+  background: var(--select);
+  color: #fff;
+}
+
+.bible-list .mark {
+  width: 14px;
+  flex: none;
+}
+
+.bible-list .mark .icon {
+  width: 12px;
+  height: 12px;
+}
+
+#bibles {
+  width: min(900px, 94vw);
 }
 
 #bibles .bar input[type="search"] {
