@@ -107,16 +107,26 @@ def present(body: Present, s: ServicesDep):
 @router.get("/bible/available")
 def available(s: ServicesDep):
     """Bibles to download, each marked with whether it is already here."""
-    have = {v["short"] for v in s.bible.versions()} | {v["name"] for v in s.bible.versions()}
+    have = {v["file"]: v["id"] for v in s.bible.versions() if v["file"]}
     try:
         found = s.bible_catalog.available()
     except OnlineError as error:
         raise HTTPException(502, str(error)) from error
-    return [{**e, "installed": e["name"] in have or e["short"] in have} for e in found]
+    return [{**e, "installed": e["file"] in have, "id": have.get(e["file"])} for e in found]
 
 
-def _keep(s: Services, parsed: dict, short: str, language: str = "") -> dict:
-    added = s.bible.add(parsed["name"], parsed["books"], short=short, language=language)
+@router.get("/bible/details")
+def details(file: str, s: ServicesDep):
+    """What a listed Bible says about itself, to read before downloading it."""
+    try:
+        return s.bible_catalog.details(file)
+    except OnlineError as error:
+        raise HTTPException(502, str(error)) from error
+
+
+def _keep(s: Services, parsed: dict, short: str, language: str = "", file: str = "") -> dict:
+    info = {"copyright": parsed.get("copyright"), "site": parsed.get("site"), "full": parsed.get("full", parsed["name"]), "file": file}
+    added = s.bible.add(parsed["name"], parsed["books"], short=short, language=language, info=info)
     s.hub.publish({"type": "bibles"})
     return added
 
@@ -131,8 +141,8 @@ def install(body: Install, s: ServicesDep):
         raise HTTPException(502, str(error)) from error
     except BibleFileError as error:
         raise HTTPException(422, str(error)) from error
-    parsed["name"] = info["name"]
-    return _keep(s, parsed, info["short"], info["language"])
+    parsed["name"], parsed["full"] = info["name"], parsed["name"]
+    return _keep(s, parsed, info["short"], info["language"], body.file)
 
 
 @router.put("/bible/import", status_code=201)
