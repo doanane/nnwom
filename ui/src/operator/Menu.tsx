@@ -11,6 +11,8 @@ export type MenuItem =
       disabled?: boolean;
       checked?: boolean;
       hint?: string;
+      /** A list that opens beside this item. */
+      children?: MenuItem[];
     };
 
 type Open = { x: number; y: number; items: MenuItem[]; by: Element | null } | null;
@@ -108,11 +110,13 @@ export function MenuProvider({ children, onClosed }: { children: ReactNode; onCl
           item.separator ? (
             <li key={i} className="separator" />
           ) : (
-            <li key={i}>
+            <li key={i} className={item.children ? "has-sub" : undefined}>
               <button
                 type="button"
                 disabled={item.disabled}
+                aria-haspopup={item.children ? "menu" : undefined}
                 onClick={() => {
+                  if (item.children) return;
                   closeMenu();
                   item.action();
                 }}
@@ -120,7 +124,31 @@ export function MenuProvider({ children, onClosed }: { children: ReactNode; onCl
                 {item.checked || item.icon ? <Icon name={item.checked ? "check" : item.icon!} /> : <span className="no-icon" />}
                 <span className="words">{item.label}</span>
                 {item.hint && <span className="hint">{item.hint}</span>}
+                {item.children && <span className="arrow" aria-hidden="true" />}
               </button>
+              {item.children && (
+                <ul className="sub" role="menu">
+                  {item.children.map((child, n) =>
+                    child.separator ? (
+                      <li key={n} className="separator" />
+                    ) : (
+                      <li key={n}>
+                        <button
+                          type="button"
+                          disabled={child.disabled}
+                          onClick={() => {
+                            closeMenu();
+                            child.action();
+                          }}
+                        >
+                          {child.checked || child.icon ? <Icon name={child.checked ? "check" : child.icon!} /> : <span className="no-icon" />}
+                          <span className="words">{child.label}</span>
+                        </button>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              )}
             </li>
           ),
         )}
