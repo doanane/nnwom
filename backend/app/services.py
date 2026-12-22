@@ -17,6 +17,7 @@ from app.library.messages import BLANK, apply_design
 from app.library.parser import build_slides, export_song, resolve_order
 from app.library.search import SearchEngine
 from app.library.bible import Bible
+from app.library.bible_online import BibleCatalog
 from app.library.bundled import import_library
 from app.library.songs import SongStore, import_seed_files
 from app.library.timing import TimingStore
@@ -94,7 +95,8 @@ class Services:
         # The songs that come with the app are added in the background, so the
         # window opens at once even on the first start.
         self._library_file = library_file
-        self.bible = Bible(bible_file)
+        self.bible = Bible(bible_file, data_dir / "bibles")
+        self.bible_catalog = BibleCatalog()
         threading.Thread(target=self._add_bundled_songs, daemon=True).start()
 
     def _add_bundled_songs(self) -> None:
