@@ -61,6 +61,16 @@ class SetlistStore:
         )
         return self.get(setlist_id)
 
+    def copy(self, setlist_id: str, day: date) -> dict:
+        """The same songs, pictures and notes again, for another day. Nothing is marked as sung."""
+        source = self.get(setlist_id)
+        made = self.create(source["name"], day)
+        for item in source["items"]:
+            added = self.add_item(made["id"], item["song_id"], item["media_id"])
+            if item["note"]:
+                self.set_text(added["items"][-1]["id"], note=item["note"])
+        return self.get(made["id"])
+
     def rename(
         self, setlist_id: str, name: str | None, service_date: date | None
     ) -> dict:
