@@ -5,15 +5,17 @@ import type { Follow, LiveState, Slide, SlidesAnswer } from "../lib/types";
 import { useKeepAwake } from "../lib/useKeepAwake";
 import { useStored } from "../lib/useStored";
 import { AutoTab } from "./AutoTab";
+import { BibleTab } from "./BibleTab";
 import { ScheduleTab } from "./ScheduleTab";
 import { SlidesTab, type View } from "./SlidesTab";
 import { SongsTab } from "./SongsTab";
 
-type Tab = "slides" | "schedule" | "songs" | "auto";
+type Tab = "slides" | "schedule" | "songs" | "bible" | "auto";
 const TABS: [Tab, string][] = [
   ["slides", "Slides"],
   ["schedule", "Schedule"],
   ["songs", "Songs"],
+  ["bible", "Bible"],
   ["auto", "Auto"],
 ];
 
@@ -113,10 +115,11 @@ export function Remote({ api, onLoggedOut }: { api: RemoteApi; onLoggedOut: (mes
             }}
           />
         )}
+        {tab === "bible" && <BibleTab api={api} guard={guard} onShown={() => setTab("slides")} />}
         {tab === "auto" && <AutoTab follow={follow} tap={tap} />}
       </main>
 
-      <nav className="grid grid-cols-4 gap-px bg-edge pb-[env(safe-area-inset-bottom)]">
+      <nav className="grid grid-cols-5 gap-px bg-edge pb-[env(safe-area-inset-bottom)]">
         {TABS.map(([id, label]) => (
           <button
             key={id}
