@@ -812,3 +812,100 @@ button.more {
   background: var(--select);
   color: #fff;
 }
+
+/* ---- more Bibles, and the quick verse box */
+
+#bibles section {
+  margin-bottom: 12px;
+}
+
+#bibles h3 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.bible-list {
+  max-height: 24vh;
+  margin: 0 0 8px;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  background: var(--box);
+  list-style: none;
+}
+
+.bible-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.bible-list .short {
+  width: 92px;
+  flex: none;
+  color: var(--muted);
+}
+
+.bible-list .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bible-list .done,
+.bible-list .note {
+  color: var(--muted);
+}
+
+.bible-list.available {
+  max-height: 30vh;
+}
+
+#bibles .bar input[type="search"] {
+  flex: 1;
+}
+
+#verse .bar input {
+  flex: 1;
+}
+
+#verse-found {
+  min-height: 84px;
+  max-height: 34vh;
+  margin: 8px 0;
+  overflow: auto;
+  line-height: 1.45;
+}
+
+#verse-found p {
+  margin: 4px 0 0;
+}
+
+#verse-found .hit {
+  padding: 3px 6px;
+  cursor: default;
+}
+
+#verse-found .hit.on {
+  background: var(--select);
+  color: #fff;
+}
+
+#verse .hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bible-list li button.compact {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  padding: 3px 12px;
+  white-space: nowrap;
+}
