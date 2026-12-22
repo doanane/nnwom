@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from app import paths
-from app.api import assistant, listening, live, look, messages, remote, schedule, screens, songs, system
+from app.api import assistant, bible, listening, live, look, messages, remote, schedule, screens, songs, system
 from app.api.errors import add_error_messages
 from app.services import Services
 
@@ -20,6 +20,7 @@ mimetypes.add_type("font/ttf", ".ttf")
 
 ROUTERS = (
     songs.router,
+    bible.router,
     messages.router,
     assistant.router,
     schedule.router,
@@ -46,7 +47,8 @@ def create_app(data_dir: Path | None = None, seed_dir: Path | None = None) -> Fa
     catalog = paths.CATALOG if seed_dir is None else None
     backgrounds = paths.BACKGROUNDS if seed_dir is None else None
     library = paths.LIBRARY if seed_dir is None else None
-    s = Services(data, seed_dir or paths.SEED, paths.MODELS, catalog, backgrounds, library)
+    bible = paths.BIBLE if seed_dir is None else None
+    s = Services(data, seed_dir or paths.SEED, paths.MODELS, catalog, backgrounds, library, bible)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
