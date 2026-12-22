@@ -65,7 +65,7 @@ def _put(store: dict[int, dict[int, dict[int, str]]], book: int, chapter: int, v
         store.setdefault(book, {}).setdefault(chapter, {})[verse] = text
 
 
-def _from_xml(text: str) -> tuple[str, dict]:
+def _from_xml(text: str) -> tuple[str, dict, dict]:
     if re.search(r"<!ENTITY", text, re.I):
         raise BibleFileError("This XML file uses a feature Nnwom does not open.")
     try:
@@ -90,10 +90,11 @@ def _from_xml(text: str) -> tuple[str, dict]:
             for turn, verse in enumerate((e for e in chapter if _tag(e) in _VERSE_TAGS), 1):
                 verse_number = _number(verse.get("number") or verse.get("vnumber")) or turn
                 _put(store, number, chapter_number, verse_number, _clean("".join(verse.itertext())))
-    return name, store
+    meta = {"full": name[:120], "copyright": _clean(root.get("status") or "")[:300], "site": _clean(root.get("site") or "")[:200]}
+    return name, store, meta
 
 
-def _from_json(text: str) -> tuple[str, dict]:
+def _from_json(text: str) -> tuple[str, dict, dict]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as error:
@@ -110,10 +111,10 @@ def _from_json(text: str) -> tuple[str, dict]:
         for chapter_number, verses in enumerate(chapters or [], 1):
             for verse_number, verse in enumerate(verses if isinstance(verses, list) else [], 1):
                 _put(store, position, chapter_number, verse_number, _clean(str(verse)))
-    return name, store
+    return name, store, {}
 
 
-def _from_lines(text: str) -> tuple[str, dict]:
+def _from_lines(text: str) -> tuple[str, dict, dict]:
     from app.library.bible import book_index  # here, because the Bible module uses this one
 
     store: dict[int, dict[int, dict[int, str]]] = {}
@@ -124,7 +125,7 @@ def _from_lines(text: str) -> tuple[str, dict]:
         book = book_index(found[1], list(BOOKS))
         if book is not None:
             _put(store, book + 1, int(found[2]), int(found[3]), _clean(found[4]))
-    return "", store
+    return "", store, {}
 
 
 def parse_bible(raw: bytes, filename: str = "") -> dict:
@@ -136,11 +137,11 @@ def parse_bible(raw: bytes, filename: str = "") -> dict:
     text = _decode(raw).lstrip("\ufeff")
     start = text.lstrip()[:1]
     if start == "<":
-        name, store = _from_xml(text)
+        name, store, meta = _from_xml(text)
     elif start in ("[", "{"):
-        name, store = _from_json(text)
+        name, store, meta = _from_json(text)
     else:
-        name, store = _from_lines(text)
+        name, store, meta = _from_lines(text)
     books = []
     for number in sorted(store):
         chapters = store[number]
@@ -157,4 +158,4 @@ def parse_bible(raw: bytes, filename: str = "") -> dict:
     if not books or verses < 20:
         raise BibleFileError("No Bible verses were found. Nnwom opens Beblia and Zefania XML, JSON, and text with one verse on each line.")
     stem = re.sub(r"\.[A-Za-z0-9]+$", "", filename.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]).strip()
-    return {"name": name or stem or "My Bible", "books": books}
+    return {"name": name or stem or "My Bible", "books": books, **meta}
