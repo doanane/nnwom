@@ -49,6 +49,14 @@ def default_theme(theme_id: str, s: ServicesDep):
     return s.themes.get(theme_id)
 
 
+@router.post("/themes/{theme_id}/scripture")
+def scripture_theme(theme_id: str, s: ServicesDep):
+    """Use this theme for Bible passages. Pressing it again on the same theme undoes it."""
+    s.themes.set_scripture(None if s.themes.scripture_id() == theme_id else theme_id)
+    _themes_changed(s)
+    return s.themes.get(theme_id)
+
+
 @router.delete("/themes/{theme_id}", status_code=204)
 def delete_theme(theme_id: str, s: ServicesDep):
     s.themes.delete(theme_id)
