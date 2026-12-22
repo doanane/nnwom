@@ -1,0 +1,121 @@
+"""Bibles spoken aloud, found on the computer, and kept without loading them all."""
+
+import gzip
+import json
+from pathlib import Path
+
+import pytest
+
+from app.library.bible import Bible
+from app.library.bible_find import Finder, find
+from app.library.spoken import spoken_reference
+from tests.test_bible_more import ewb
+
+FILE = Path(__file__).resolve().parents[2] / "data" / "library" / "bible.json.gz"
+
+
+@pytest.mark.parametrize(
+    ("said", "q"),
+    [
+        ("let us read Exodus chapter 5 verse 2", "Exodus 5:2"),
+        ("Genesis chapter one verse one", "Genesis 1:1"),
+        ("first John three sixteen", "1 John 3:16"),
+        ("1 John 3:16", "1 John 3:16"),
+        ("second corinthians five seventeen", "2 Corinthians 5:17"),
+        ("Psalm twenty three verse four", "Psalms 23:4"),
+        ("turn to Romans eight twenty eight to thirty", "Romans 8:28-30"),
+        ("John 3:16-18", "John 3:16-18"),
+        ("Jude verse 5", "Jude 1:5"),
+        ("song of solomon 2 4", "Song of Solomon 2:4"),
+        ("Revelation chapter one hundred and nineteen verse 105", "Revelation 119:105"),
+        ("john 3 16 and then romans 12 1", "Romans 12:1"),
+    ],
+)
+def test_a_place_is_found_in_speech(said, q):
+    assert spoken_reference(said)["q"] == q
+
+
+@pytest.mark.parametrize("said", ["", "Psalm 23", "there is 3 of us", "I am 16 years old", "chapter 5 verse 2", "good morning church"])
+def test_ordinary_talk_is_not_a_place(said):
+    assert spoken_reference(said) is None
+
+
+def test_the_api_shows_only_real_places(client_with_bible):
+    ask = lambda text: client_with_bible.post("/api/bible/spoken", json={"text": text}).json()
+    got = ask("please open John chapter three verse sixteen")
+    assert got["found"] and got["q"] == "John 3:16" and got["first"] == 16
+    assert ask("John chapter 40 verse 2")["found"] is False  # there is no such chapter
+    assert ask("amen")["found"] is False
+
+
+def test_the_last_place_spoken_wins(client_with_bible):
+    got = client_with_bible.post("/api/bible/spoken", json={"text": "Genesis 1 1 and also Exodus 5 2"}).json()
+    assert got["q"] == "Exodus 5:2"
+
+
+@pytest.fixture
+def client_with_bible(app, client):
+    app.state.services.bible = Bible(FILE, app.state.services.data_dir / "bibles")
+    return client
+
+
+def small(name, short):
+    return ewb({"Genesis": [[f"In the beginning {n}" for n in range(15)], [f"Thus the heavens {n}" for n in range(10)]]}, name, short)
+
+
+def test_many_bibles_load_only_when_opened(tmp_path):
+    bible = Bible(FILE, tmp_path / "bibles")
+    book = lambda text: [{"name": "Genesis", "chapters": [[text]]}]
+    for n in range(6):
+        bible.add(f"Bible {n}", book(f"verse {n}"), short=f"B{n}")
+    assert len(bible.versions()) == 8
+    assert len(bible._texts) <= 2 + 3  # the two that come with the app, and a few opened
+    fresh = Bible(FILE, tmp_path / "bibles")  # a restart reads only the small summaries
+    assert len(fresh.versions()) == 8
+    assert not [i for i in fresh._texts if i not in ("kjv", "bbe")]
+    assert fresh.text("b4")["books"][0]["chapters"][0][0] == "verse 4"
+    assert fresh.versions()[2]["short"] == "B0"  # the added ones follow, by name
+
+
+def test_an_older_bible_file_gets_its_summary(tmp_path):
+    folder = tmp_path / "bibles"
+    folder.mkdir()
+    old = {"id": "old1", "short": "OLD1", "name": "Old", "books": [{"name": "John", "chapters": [["a", "b"]]}]}
+    with gzip.open(folder / "old1.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(old, f)
+    bible = Bible(None, folder)
+    assert bible.versions()[0]["verses"] == 2
+    assert (folder / "old1.meta.json").is_file()
+    bible.remove("old1")
+    assert not list(folder.iterdir())
+
+
+def test_a_folder_of_ewb_files_is_found_and_added(tmp_path):
+    a, b = tmp_path / "Downloads" / "x" / "Bibles", tmp_path / "Downloads" / "node_modules" / "no"
+    a.mkdir(parents=True)
+    b.mkdir(parents=True)
+    (a / "one.ewb").write_bytes(small("One", "ONE"))
+    (a / "._one.ewb").write_bytes(b"junk")
+    (a / "old.ewb").write_bytes(b"EasyWorship Bible Text\x1a....")
+    (b / "hidden.ewb").write_bytes(small("Hidden", "HID"))
+    assert [p.name for p in find([tmp_path / "Downloads"])] == ["old.ewb", "one.ewb"]
+
+    bible = Bible(None, tmp_path / "bibles")
+    added = []
+    finder = Finder(bible, lambda: added.append(1))
+    finder.start([tmp_path / "Downloads"], wait=True)
+    status = finder.status()
+    assert (status["added"], status["old"], status["running"]) == (1, 1, False)
+    assert [v["file"] for v in bible.versions()] == ["one.ewb"] and added == [1]
+    finder.start([tmp_path / "Downloads"], wait=True)  # a second look adds nothing twice
+    assert len(bible.versions()) == 1 and finder.status()["added"] == 0
+
+
+def test_importing_the_same_file_twice_keeps_one(client_with_bible):
+    client = client_with_bible
+    raw = small("Same", "SAME")
+    first = client.put("/api/bible/import?name=same.ewb", content=raw)
+    second = client.put("/api/bible/import?name=same.ewb", content=raw)
+    assert first.status_code == 201 and second.status_code == 200
+    assert second.json()["id"] == first.json()["id"]
+    assert len([v for v in client.get("/api/bible").json()["versions"] if v["file"] == "same.ewb"]) == 1
