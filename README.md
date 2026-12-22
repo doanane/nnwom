@@ -51,9 +51,9 @@ Nnwom is made for that moment:
 
 ### Scripture in seconds
 
-Open the **Bible** tab, type `john 3:16` (or `1 cor 13:4-7`, `ps 23`), and press Enter.
-Click the verses you want, then **Show**, **Preview** or **Schedule**. Type a few words
-instead (`love one another`) to find the verse. The **King James Version** and the
+Open the **Bible** tab and type `luke`, Tab, `5`, Tab, `3`: the list jumps to Luke 5:3.
+Click the verses you want, then **Show**, **Preview** or **Schedule**. Switch the box to
+word search (`love one another`) to find a verse. The **King James Version** and the
 **Bible in Basic English** are included, both public domain, and work without internet.
 Verses are cut into slides of whole verses, in the theme you chose for scripture, and
 appear in the Presentations tab.
