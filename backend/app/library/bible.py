@@ -14,7 +14,7 @@ import os
 import re
 import threading
 
-from app.library.bible_import import BOOKS
+from app.library.bible_import import BOOKS, plain_text
 from app.library.bible_online import TITLES
 from dataclasses import dataclass
 from pathlib import Path
@@ -104,7 +104,7 @@ def _summary(v: dict) -> dict:
         "language": v.get("language", ""),
         "builtin": bool(v.get("builtin")),
         "full": v.get("full", v["name"]),
-        "copyright": v.get("copyright", "Public domain" if v.get("builtin") else ""),
+        "copyright": " ".join(plain_text(v.get("copyright", "Public domain" if v.get("builtin") else "")).split()),
         "site": v.get("site", ""),
         "file": v.get("file", ""),
         "books": len(v["books"]),
@@ -120,6 +120,13 @@ def _ordered(versions: list[dict]) -> list[dict]:
         (v for v in versions if not v["builtin"]), key=lambda v: v["short"].lower()
     )
 
+
+# Words too common to say which verse is meant, and Bible words nearly as common.
+STOP = frozenset(
+    "the and for that with you your his her him she they them their our not but are was were has have had "
+    "this from will shall who what which when then there these those all out into upon about also than".split()
+)
+COMMON = frozenset("lord god said unto people came come man men went him thee thou thy ye jesus christ".split())
 
 KEPT = 3  # Bibles added later are read from disk when needed; this many stay in memory
 
@@ -137,6 +144,7 @@ class Bible:
         self._index: list[dict] | None = None  # summaries, in order
         self._texts: dict[str, dict] = {}  # opened Bibles, the latest last
         self._lower: dict[str, list[tuple[int, int, int, str]]] = {}
+        self._words: dict[str, dict[str, list[int]]] = {}
 
     # ------------------------------------------------------------ loading
 
@@ -206,6 +214,7 @@ class Bible:
         for old in opened[:-KEPT]:
             self._texts.pop(old, None)
             self._lower.pop(old, None)
+            self._words.pop(old, None)
 
     def _summaries(self) -> list[dict]:
         with self._lock:
@@ -273,6 +282,7 @@ class Bible:
             self._index = [v for v in self._summaries() if v["id"] != ident]
             self._texts.pop(ident, None)
             self._lower.pop(ident, None)
+            self._words.pop(ident, None)
 
     def text(self, version: str) -> dict:
         data = self._version(version)
@@ -341,12 +351,7 @@ class Bible:
 
     # -------------------------------------------------------------- search
 
-    def search(self, text: str, version: str = "kjv", limit: int = 40) -> list[dict]:
-        """Verses that have every word typed (the last word may be unfinished)."""
-        words = re.findall(r"[\w'\u2019]+", text.lower())
-        if not words:
-            return []
-        data = self._version(version)
+    def _rows(self, data: dict) -> list[tuple[int, int, int, str]]:
         rows = self._lower.get(data["id"])
         if rows is None:
             rows = [
@@ -356,6 +361,58 @@ class Bible:
                 for v, t in enumerate(chapter)
             ]
             self._lower[data["id"]] = rows
+        return rows
+
+    def quote(self, text: str, version: str = "kjv", limit: int = 5) -> list[dict]:
+        """Verses a speaker seems to be quoting: most of the words said are in the verse."""
+        data = self._version(version)
+        rows = self._rows(data)
+        index = self._words.get(data["id"])
+        if index is None:
+            index = {}
+            for at, row in enumerate(rows):
+                for word in set(re.findall(r"[\w'\u2019]+", row[3])):
+                    index.setdefault(word, []).append(at)
+            self._words[data["id"]] = index
+        said = re.findall(r"[\w'\u2019]+", text.lower())[-16:]
+        query = {w: (0.4 if w in COMMON else 1.0) for w in said if len(w) >= 3 and w not in STOP}
+        total = sum(query.values())
+        if total < 2.0:
+            return []
+        score: dict[int, float] = {}
+        for word, weight in query.items():
+            for at in index.get(word, ()):
+                score[at] = score.get(at, 0.0) + weight
+        runs = [" ".join(said[i : i + 3]) for i in range(len(said) - 2)]  # three words in a row
+        best = []
+        for at, got in score.items():
+            if got < 2.0 or got / total < 0.6:
+                continue
+            plain = " ".join(re.findall(r"[\w'\u2019]+", rows[at][3]))
+            weight = got + (2.0 if any(run in plain for run in runs) else 0.0)
+            if weight >= 3.5:
+                best.append((-weight, at))
+        best = [at for _, at in sorted(best)[:limit]]
+        out = []
+        for at in best:
+            b, c, v, _ = rows[at]
+            book = data["books"][b]["name"]
+            out.append({
+                "reference": label(book, c, v, v),
+                "q": f"{book} {c}:{v}",
+                "first": v,
+                "last": v,
+                "text": data["books"][b]["chapters"][c - 1][v - 1],
+            })
+        return out
+
+    def search(self, text: str, version: str = "kjv", limit: int = 40) -> list[dict]:
+        """Verses that have every word typed (the last word may be unfinished)."""
+        words = re.findall(r"[\w'\u2019]+", text.lower())
+        if not words:
+            return []
+        data = self._version(version)
+        rows = self._rows(data)
         whole, tail = words[:-1], words[-1]
         found = []
         for b, c, v, lowered in rows:
