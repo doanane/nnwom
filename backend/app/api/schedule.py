@@ -41,6 +41,12 @@ def get_setlist(setlist_id: str, s: ServicesDep):
     return s.setlists.get(setlist_id)
 
 
+@router.post("/setlists/{setlist_id}/copy", status_code=201)
+def copy_setlist(setlist_id: str, s: ServicesDep):
+    """The same schedule for today: last Sunday's order, ready to change."""
+    return s.setlists.copy(setlist_id, date.today())
+
+
 @router.patch("/setlists/{setlist_id}")
 def patch_setlist(setlist_id: str, body: SetlistPatch, s: ServicesDep):
     return s.setlists.rename(setlist_id, body.name, body.service_date)
