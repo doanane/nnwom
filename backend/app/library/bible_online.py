@@ -34,8 +34,12 @@ KNOWN = (
 )
 
 
-# Short names as other Bible programs write them.
-SHORT = {"TwiAsanteBible.xml": "ASNA", "TwiAkuapemBible.xml": "AKNA"}
+# Short and full names as people (and other Bible programs) write them.
+TITLES = {
+    "TwiAsanteBible.xml": ("ASNA", "Twi Asante"),
+    "TwiAkuapemBible.xml": ("AKNA", "Twi Akuapem"),
+    "TwiKronkronBible.xml": ("TK", "Twerɛ Kronkron"),
+}
 
 
 class OnlineError(Exception):
@@ -48,11 +52,15 @@ def describe(file: str, size: int = 0) -> dict | None:
     if not found:
         return None
     language, rest = found[1], re.sub(r"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ", found[2]).strip()
+    short, name = TITLES.get(file) or (
+        (language[:3] + (f"-{rest.replace(' ', '')[:4]}" if rest else "")).upper(),
+        f"{language} {rest}".strip(),
+    )
     return {
         "file": file,
         "language": language,
-        "name": f"{language} {rest}".strip(),
-        "short": SHORT.get(file) or (language[:3] + (f"-{rest.replace(' ', '')[:4]}" if rest else "")).upper(),
+        "name": name,
+        "short": short,
         "url": RAW + file,
         "size": size,
     }
