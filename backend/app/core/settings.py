@@ -16,6 +16,7 @@ DEFAULTS: dict[str, Any] = {
     "highlight_words": False,  # on Auto, the word being sung has its own colour
     "highlight_color": "#ffd400",
     "default_theme": "",
+    "scripture_theme": "",  # the theme new Bible passages use; "" is the default theme
     "logo_media": "",
     "church_name": "",
     "remote_pin": "",
