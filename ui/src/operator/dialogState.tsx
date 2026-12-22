@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
-export type DialogName = "settings" | "countdown" | "remote" | "log" | "help" | "tour";
+export type DialogName = "settings" | "countdown" | "remote" | "log" | "help" | "tour" | "bibles" | "verse";
 
 type DialogApi = {
   current: DialogName | null;
@@ -10,6 +10,9 @@ type DialogApi = {
   close: () => void;
   /** Bumped whenever Settings closes, so tabs that show the AI key can look again. */
   settingsVersion: number;
+  /** Bumped when a Bible is added or removed, so the Bible tab looks again. */
+  biblesVersion: number;
+  bumpBibles: () => void;
 };
 
 const Context = createContext<DialogApi | null>(null);
@@ -19,6 +22,8 @@ export const useDialogs = () => useContext(Context)!;
 export function DialogProvider({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState<DialogName | null>(null);
   const [settingsVersion, setSettingsVersion] = useState(0);
+  const [biblesVersion, setBiblesVersion] = useState(0);
+  const bumpBibles = useCallback(() => setBiblesVersion((v) => v + 1), []);
   const [page, setPage] = useState<string | null>(null);
   const open = useCallback((name: DialogName, to?: string) => {
     setPage(to ?? null);
@@ -30,6 +35,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       return null;
     });
   }, []);
-  const value = useMemo(() => ({ current, open, close, page, settingsVersion }), [current, open, close, page, settingsVersion]);
+  const value = useMemo(
+    () => ({ current, open, close, page, settingsVersion, biblesVersion, bumpBibles }),
+    [current, open, close, page, settingsVersion, biblesVersion, bumpBibles],
+  );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
