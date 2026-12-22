@@ -119,3 +119,15 @@ def test_importing_the_same_file_twice_keeps_one(client_with_bible):
     assert first.status_code == 201 and second.status_code == 200
     assert second.json()["id"] == first.json()["id"]
     assert len([v for v in client.get("/api/bible").json()["versions"] if v["file"] == "same.ewb"]) == 1
+
+
+def test_a_twi_bible_downloaded_earlier_gets_its_new_name(tmp_path):
+    folder = tmp_path / "bibles"
+    folder.mkdir()
+    old = {"id": "twikron", "short": "TWI-KRON", "name": "Twi Kronkron", "file": "TwiKronkronBible.xml", "books": [{"name": "John", "chapters": [["a"] * 30]}]}
+    with gzip.open(folder / "twikron.json.gz", "wt", encoding="utf-8") as f:
+        json.dump(old, f)
+    bible = Bible(None, folder)
+    assert (bible.versions()[0]["short"], bible.versions()[0]["name"]) == ("TK", "Twerɛ Kronkron")
+    assert bible.text("twikron")["short"] == "TK"
+    assert Bible(None, folder).versions()[0]["short"] == "TK"  # still so after the summary is saved
