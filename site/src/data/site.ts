@@ -1,6 +1,6 @@
 export const REPO = "https://github.com/doanane/nnwom";
 export const VERSION = "1.21.1";
-export const SHA256 = "fee48d70988d7642198477334bad051d7fc943f372baf79d7e5173007c9b7b59";
+export const SHA256 = "d411b0b9f7dc88dcdd327441426f9e9e525347e66599715b2999db7049e39bd1";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
 export type Platform = {
