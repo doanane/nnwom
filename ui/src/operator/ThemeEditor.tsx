@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { api } from "./api";
 import { Dialog } from "./Dialog";
 import { useImporting } from "./importing";
@@ -7,7 +7,15 @@ import { useToast } from "./Toast";
 import { SlideView } from "../slide/SlideView";
 import type { ThemeRow } from "./types";
 
-const SAMPLE = ["Yɛda wo ase, Awurade", "Great is Your faithfulness"];
+const SAMPLES: Record<string, string[]> = {
+  song: ["Yɛda wo ase, Awurade", "Great is Your faithfulness"],
+  scripture: ["In the beginning God created the heaven and the earth. And the earth was without form, and void; and darkness was upon the face of the deep.", "Genesis 1:1-2 (KJV)"],
+  presentation: ["Welcome", "Sunday Service"],
+};
+type Box = { x: number; y: number; w: number; h: number };
+const USUAL: Box = { x: 5, y: 6, w: 90, h: 88 };
+const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+const LEAST = 8; // the smallest the box may be, in percent
 const FONTS = ["Noto Sans", "Arial", "Calibri", "Georgia", "Times New Roman", "Trebuchet MS", "Verdana", "Impact"];
 
 type Form = {
@@ -30,6 +38,7 @@ type Form = {
   transition: string;
   show_footer: boolean;
   kind: string;
+  text_box: Box | null;
 };
 
 function fromTheme(theme: ThemeRow | undefined, name: string, kind = "song"): Form {
@@ -54,6 +63,7 @@ function fromTheme(theme: ThemeRow | undefined, name: string, kind = "song"): Fo
     transition: (t.transition as string) ?? "fade",
     show_footer: Boolean(t.show_footer),
     kind: (t.kind as string) ?? kind,
+    text_box: (t.text_box as Box | null) ?? null,
   };
 }
 
@@ -64,6 +74,7 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
   const importing = useImporting();
   const [form, setForm] = useState<Form>(() => fromTheme(undefined, ""));
   const [error, setError] = useState("");
+  const canvas = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -89,11 +100,58 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
         position: form.position as "top" | "center" | "bottom",
         align: form.align as "left" | "center" | "right",
       },
-      lines: SAMPLE,
+      lines: SAMPLES[form.kind] ?? SAMPLES.song,
       footer: form.show_footer ? "Song title · Author" : "",
       settings: op.settings ?? {},
     };
   }, [form, op.mediaItems, op.settings]);
+
+  const box = form.text_box ?? USUAL;
+
+  /** Drag the box to move the words, or a handle to make it larger or smaller. */
+  const drag = (event: PointerEvent, mode: string) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const holder = (event.currentTarget as HTMLElement).closest(".ed-box") as HTMLElement;
+    holder.setPointerCapture(event.pointerId);
+    const area = canvas.current!.getBoundingClientRect();
+    const start = box;
+    const [fromX, fromY] = [event.clientX, event.clientY];
+    const move = (e: globalThis.PointerEvent) => {
+      const dx = ((e.clientX - fromX) / area.width) * 100;
+      const dy = ((e.clientY - fromY) / area.height) * 100;
+      let { x, y, w, h } = start;
+      if (mode === "move") {
+        x = Math.max(0, Math.min(100 - w, x + dx));
+        y = Math.max(0, Math.min(100 - h, y + dy));
+      } else {
+        if (mode.includes("e")) w = Math.min(100 - x, w + dx);
+        if (mode.includes("s")) h = Math.min(100 - y, h + dy);
+        if (mode.includes("w")) {
+          const nx = Math.max(0, Math.min(x + w - LEAST, x + dx));
+          w += x - nx;
+          x = nx;
+        }
+        if (mode.includes("n")) {
+          const ny = Math.max(0, Math.min(y + h - LEAST, y + dy));
+          h += y - ny;
+          y = ny;
+        }
+        w = Math.max(LEAST, w);
+        h = Math.max(LEAST, h);
+      }
+      const round = (n: number) => Math.round(n * 10) / 10;
+      setForm((now) => ({ ...now, text_box: { x: round(x), y: round(y), w: round(w), h: round(h) } }));
+    };
+    const stop = () => {
+      holder.removeEventListener("pointermove", move);
+      holder.removeEventListener("pointerup", stop);
+      holder.removeEventListener("pointercancel", stop);
+    };
+    holder.addEventListener("pointermove", move);
+    holder.addEventListener("pointerup", stop);
+    holder.addEventListener("pointercancel", stop);
+  };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -210,9 +268,21 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
             <label><input type="checkbox" checked={form.show_footer} onChange={(e) => set("show_footer", e.target.checked)} /> Show on the first slide</label>
           </div>
           <div>
-            <div id="theme-sample" className="monitor">
+            <div id="theme-sample" className="monitor" ref={canvas}>
               <SlideView content={content} video="play" className="h-full w-full" />
+              <div
+                className="ed-box"
+                title="Drag to move the words"
+                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` }}
+                onPointerDown={(e) => drag(e, "move")}
+              >
+                {HANDLES.map((name) => (
+                  <span key={name} className={`ed-handle ${name}`} title="Drag to resize" onPointerDown={(e) => drag(e, name)} />
+                ))}
+              </div>
             </div>
+            <p className="help">Drag the box to move the words. Drag its corners to change its size.</p>
+            <button type="button" disabled={!form.text_box} onClick={() => set("text_box", null)}>Put the words back in the usual place</button>
           </div>
         </div>
         <p id="theme-error" className="error" role="alert">{error}</p>
