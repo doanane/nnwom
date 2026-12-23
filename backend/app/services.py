@@ -176,6 +176,7 @@ class Services:
             "id": record.id,
             "title": record.song.title,
             "updated_at": record.updated_at,
+            "theme": self.themes_for_song(record.theme_id, record.look),
             "slides": [
                 {
                     "label": section.label,
