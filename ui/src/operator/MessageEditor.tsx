@@ -129,7 +129,8 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
     setTyping(null);
   };
 
-  const save = async () => {
+  /** Saves the presentation; with `leave`, closes the editor too (OK), otherwise it stays open (Apply). */
+  const save = async (leave = false) => {
     if (saving || !message) return false;
     setSaving(true);
     try {
@@ -140,6 +141,7 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
       setStatus("Saved");
       op.bumpSongs();
       void op.reloadPreview();
+      if (leave) onClose();
       return true;
     } catch (failure) {
       toast(failure instanceof Error ? failure.message : "Could not save.", true);
@@ -359,8 +361,9 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
           >
             Show live
           </button>
-          <button id="me-apply" type="button" className="primary" title="Save (Ctrl+S). If the presentation is on screen it updates." onClick={() => void save()}>Save</button>
-          <button id="me-close" type="button" onClick={tryClose}>Close</button>
+          <button id="me-apply" type="button" disabled={!changed} title="Save and keep editing (Ctrl+S). If the presentation is on screen it updates." onClick={() => void save()}>Apply</button>
+          <button id="me-ok" type="button" className="primary" title="Save and close" onClick={() => void save(true)}>OK</button>
+          <button id="me-close" type="button" onClick={tryClose}>Cancel</button>
         </header>
         <aside className="me-slides">
           <ol id="me-list">
