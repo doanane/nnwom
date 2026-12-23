@@ -178,3 +178,15 @@ def test_badly_said_books_still_resolve():
         assert spoken_reference(text)["q"] == place
     for talk in ("the number 3 is", "we are talking about it", "please remember the sermon"):
         assert spoken_reference(talk) is None
+
+
+def test_verses_opening_in_capitals_become_sentences():
+    from app.library.bible_case import tidy
+
+    books = [{"name": "Matthew", "chapters": [["THE BOOK of the genealogy of Jesus Christ, the Son of David.", "Then the Lord said to Moses and God spoke.", "NOW GOD said so."]]}]
+    assert tidy(books) is True
+    assert books[0]["chapters"][0] == [
+        "The book of the genealogy of Jesus Christ, the Son of David.",
+        "Then the Lord said to Moses and God spoke.",
+        "Now God said so.",
+    ]
