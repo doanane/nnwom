@@ -17,7 +17,7 @@ type Loc = { b: number; c: number; v: number };
 const LINE = 20; // the height of a line of words, in pixels
 const cache = new Map<string, Text>();
 const sizes = new Map<string, number>(); // how many verses each cached text had
-const WIDTHS: [number, number] = [96, 150];
+const WIDTHS: [number, number] = [104, 150];
 const collator = new Intl.Collator(undefined, { sensitivity: "base" });
 type Sort = { by: "ref" | "words"; desc: boolean };
 
@@ -548,7 +548,7 @@ export function BibleTab() {
       <div className="content" style={{ "--c1": `${widths[0]}px`, "--c2": `${widths[1]}px` } as CSSProperties}>
         <div className="verse-head" role="row">
           <span className="tr" role="columnheader">
-            Transl…
+            Translation
             <i className="grip" title="Drag to change the width" onPointerDown={widen(0)} onDoubleClick={resetWidth(0)} />
           </span>
           <span className={`rf sortable${sort.by === "ref" ? ` sorted ${sort.desc ? "down" : "up"}` : ""}`} role="columnheader" aria-sort={sort.by === "ref" ? (sort.desc ? "descending" : "ascending") : "none"} onClick={() => sortBy("ref")}>
