@@ -26,6 +26,20 @@ export function Resources({ tab, onTab, onEdit, onNew, onEditTheme, onEditMessag
   const audio = useAudio();
   const [height, setHeight] = useState(() => Number(localStorage.getItem("nnwom-resources")) || 0);
 
+  // Other parts of the window ask for a library tab.
+  useEffect(() => {
+    const open = (event: Event) => onTab((event as CustomEvent<TabName>).detail);
+    window.addEventListener("nnwom-tab", open);
+    return () => window.removeEventListener("nnwom-tab", open);
+  }, [onTab]);
+
+  // A place heard aloud opens the Bible tab.
+  useEffect(() => {
+    const open = () => onTab("bible");
+    window.addEventListener("nnwom-bible-go", open);
+    return () => window.removeEventListener("nnwom-bible-go", open);
+  }, [onTab]);
+
   useEffect(() => {
     if (height) document.documentElement.style.setProperty("--resources", `${height}px`);
   }, [height]);
