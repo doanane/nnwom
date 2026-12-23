@@ -83,6 +83,8 @@ async function openStream(wanted: string | undefined): Promise<MediaStream> {
  */
 export type ListenOptions = {
   engine: "whisper" | "browser";
+  /** Words the recogniser should prefer, such as the names of the books of the Bible. */
+  hints?: string[];
   clip?: boolean;
   fallback?: boolean;
   mic?: string;
@@ -233,6 +235,17 @@ export function listen(options: ListenOptions): () => void {
     }
     recognition = new SPEECH();
     recognition.lang = LANGUAGES[language];
+    const Grammar = (window as unknown as { SpeechGrammarList?: new () => { addFromString: (text: string, weight: number) => void } }).SpeechGrammarList ??
+      (window as unknown as { webkitSpeechGrammarList?: new () => { addFromString: (text: string, weight: number) => void } }).webkitSpeechGrammarList;
+    if (options.hints?.length && Grammar) {
+      try {
+        const list = new Grammar();
+        list.addFromString(`#JSGF V1.0; grammar books; public <book> = ${options.hints.join(" | ")} ;`, 1);
+        (recognition as unknown as { grammars: unknown }).grammars = list;
+      } catch {
+        // some browsers refuse grammars: the words are still heard
+      }
+    }
     recognition.continuous = true;
     recognition.interimResults = true;
     let failed = false;
