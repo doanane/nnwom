@@ -6,6 +6,7 @@ import { BibleBadge, Icon } from "./icons";
 import { useMenu, type MenuItem } from "./Menu";
 import { useOp } from "./store";
 import { useToast } from "./Toast";
+import { takeBibleGo } from "./bibleGo";
 import { useVerses, type VerseRef } from "./verse";
 
 type Version = { id: string; short: string; name: string; verses: number };
@@ -203,6 +204,31 @@ export function BibleTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [locs, inverse],
   );
+
+  // A place heard aloud: its whole chapter is listed and the verse said is chosen.
+  const [goTick, setGoTick] = useState(0);
+  useEffect(() => {
+    const again = () => setGoTick((n) => n + 1);
+    window.addEventListener("nnwom-bible-go", again);
+    return () => window.removeEventListener("nnwom-bible-go", again);
+  }, []);
+  useEffect(() => {
+    if (!text || !locs.length) return;
+    const place = takeBibleGo();
+    if (!place) return;
+    const b = text.books.findIndex((x) => x.name === place.book);
+    const chapter = b >= 0 ? text.books[b].chapters[place.chapter - 1] : null;
+    if (!chapter) return;
+    opened.current = true;
+    setMode("place");
+    typed.current = "";
+    const first = Math.min(Math.max(1, place.first), chapter.length);
+    const last = Math.min(Math.max(first, place.last), chapter.length);
+    setSel([flat(b, place.chapter, first), flat(b, place.chapter, last)]);
+    const area = list.current;
+    if (area) area.scrollTop = Math.max(0, rankOf(flat(b, place.chapter, first)) * ROW - area.clientHeight / 2 + ROW / 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goTick, text, locs]);
 
   // The place last seen comes back when the tab is opened again.
   const opened = useRef(false);
