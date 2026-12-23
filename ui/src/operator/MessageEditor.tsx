@@ -7,7 +7,7 @@ import { Thumb } from "./Thumb";
 import { useToast } from "./Toast";
 import { ShapeNode } from "../slide/shapes";
 import { SlideView } from "../slide/SlideView";
-import type { Decor, Shape, ShapeKind, TextBox } from "../slide/types";
+import type { Decor, Shape, ShapeKind, TextBox, Theme } from "../slide/types";
 import type { MediaItem } from "./types";
 
 const SHAPES: [ShapeKind, string, number, number][] = [
@@ -39,7 +39,7 @@ type Design = {
   texts: (TextBox & { id: string })[];
 };
 type MSlide = { label: string; lines: string[]; design: Design };
-type Message = { id: string; title: string; slides: MSlide[] };
+type Message = { id: string; title: string; theme?: Theme; slides: MSlide[] };
 
 function prepare(data: Message): Message {
   for (const item of data.slides) {
@@ -79,7 +79,8 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
   const [typing, setTyping] = useState<Typing | null>(null);
   const [saving, setSaving] = useState(false);
   const canvas = useRef<HTMLDivElement>(null);
-  const baseTheme = useMemo(() => op.themes.find((t) => t.is_default) ?? ({} as never), [op.themes]);
+  // The presentation's own theme (a Bible passage keeps the scripture theme it was made with), else the default one.
+  const baseTheme = useMemo(() => message?.theme ?? op.themes.find((t) => t.is_default) ?? ({} as never), [message?.theme, op.themes]);
 
   useEffect(() => {
     if (!open || !messageId) return;
