@@ -70,6 +70,7 @@ function fromTheme(theme: ThemeRow | undefined, name: string, kind = "song"): Fo
 /** The theme editor: how the words and the background look. `theme` is null for a new one. */
 export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; theme: ThemeRow | null; kind?: string; onClose: () => void }) {
   const op = useOp();
+  const [apply, setApply] = useState(true);
   const { toast } = useToast();
   const importing = useImporting();
   const [form, setForm] = useState<Form>(() => fromTheme(undefined, ""));
@@ -164,6 +165,11 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
       }
       if (theme) await api("PUT", `/themes/${theme.id}`, body);
       else await api("POST", "/themes", body);
+      if (theme && apply) {
+        await op.loadThemes();
+        await op.loadSetlists();
+        op.bumpSongs();
+      }
       onClose();
       toast("Theme saved.");
     } catch (failure) {
@@ -287,6 +293,11 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
         </div>
         <p id="theme-error" className="error" role="alert">{error}</p>
         <div className="bar">
+          {theme && (
+            <label>
+              <input type="checkbox" checked={apply} onChange={(e) => setApply(e.target.checked)} /> Apply changes to items in schedule
+            </label>
+          )}
           <span className="spacer" />
           <button type="button" onClick={onClose}>Cancel</button>
           <button type="submit" className="primary">Save theme</button>
