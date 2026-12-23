@@ -193,64 +193,97 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
     picker.click();
   };
 
+  const on = (value: unknown) => (value ? "chosen" : "");
+  const bump = (step: number) => set("text_size", Math.max(20, Math.min(300, (form.text_size || 100) + step)));
+  const kindWord = form.kind === "scripture" ? "Scripture" : form.kind === "presentation" ? "Presentation" : "Song";
+
   return (
     <Dialog id="theme-editor" open={open} onClose={onClose}>
       <form id="theme-form" onSubmit={(event) => { event.preventDefault(); void save(true); }}>
-        <h2 id="theme-heading">{theme ? "Edit theme" : "New theme"}</h2>
-        <div className="theme-layout">
-          <div className="grid">
-            <label htmlFor="th-name">Name</label>
-            <input id="th-name" type="text" maxLength={60} required value={form.name} onChange={(e) => set("name", e.target.value)} />
-            <label htmlFor="th-kind">Used for</label>
-            <select id="th-kind" value={form.kind} onChange={(e) => set("kind", e.target.value)}>
-              <option value="song">Songs</option>
-              <option value="scripture">Scripture</option>
-              <option value="presentation">Presentations</option>
-            </select>
-            <label htmlFor="th-font">Font</label>
-            <select id="th-font" value={form.font} onChange={(e) => set("font", e.target.value)}>
-              {FONTS.map((f) => <option key={f}>{f}</option>)}
-            </select>
-            <label htmlFor="th-size">Text size</label>
-            <input id="th-size" type="number" min={20} max={300} required value={form.text_size} onChange={(e) => set("text_size", Number(e.target.value))} />
-            <span>Style</span>
-            <div className="bar">
-              <label><input type="checkbox" checked={form.bold} onChange={(e) => set("bold", e.target.checked)} /> Bold</label>
-              <label><input type="checkbox" checked={form.italic} onChange={(e) => set("italic", e.target.checked)} /> Italic</label>
-              <label><input type="checkbox" checked={form.uppercase} onChange={(e) => set("uppercase", e.target.checked)} /> CAPITALS</label>
-              <label><input type="checkbox" checked={form.shadow} onChange={(e) => set("shadow", e.target.checked)} /> Shadow</label>
-            </div>
-            <label htmlFor="th-color">Text colour</label>
+        <h2 id="theme-heading">{theme ? `Edit ${kindWord} Theme` : `New ${kindWord} Theme`}</h2>
+        <div className="te-head">
+          <label htmlFor="th-name">Name</label>
+          <input id="th-name" type="text" maxLength={60} required value={form.name} onChange={(e) => set("name", e.target.value)} />
+          <label htmlFor="th-kind">Used for</label>
+          <select id="th-kind" value={form.kind} onChange={(e) => set("kind", e.target.value)}>
+            <option value="song">Songs</option>
+            <option value="scripture">Scripture</option>
+            <option value="presentation">Presentations</option>
+          </select>
+        </div>
+        <div id="th-toolbar" className="ed-toolbar">
+          <select id="th-font" title="Font" aria-label="Font" value={form.font} onChange={(e) => set("font", e.target.value)}>
+            {FONTS.map((f) => <option key={f}>{f}</option>)}
+          </select>
+          <div className="segmented">
+            <button type="button" title="Smaller text" onClick={() => bump(-10)}>A−</button>
+            <input id="th-size" className="te-size" type="number" aria-label="Text size" min={20} max={300} required value={form.text_size} onChange={(e) => set("text_size", Number(e.target.value))} />
+            <button type="button" title="Larger text" onClick={() => bump(10)}>A+</button>
+          </div>
+          <label className="swatch" title="Text colour">
             <input id="th-color" type="color" value={form.text_color} onChange={(e) => set("text_color", e.target.value)} />
-            <label htmlFor="th-outline">Outline</label>
-            <input id="th-outline" type="range" min={0} max={8} value={form.outline} onChange={(e) => set("outline", Number(e.target.value))} />
-            <label htmlFor="th-align">Alignment</label>
-            <div className="bar">
-              <select id="th-align" value={form.align} onChange={(e) => set("align", e.target.value)}>
-                <option value="left">Left</option>
-                <option value="center">Centre</option>
-                <option value="right">Right</option>
-              </select>
-              <select aria-label="Position" value={form.position} onChange={(e) => set("position", e.target.value)}>
-                <option value="top">Top</option>
-                <option value="middle">Middle</option>
-                <option value="bottom">Bottom</option>
-              </select>
+          </label>
+          <div className="segmented">
+            <button type="button" title="Bold" className={on(form.bold)} onClick={() => set("bold", !form.bold)}><b>B</b></button>
+            <button type="button" title="Italic" className={on(form.italic)} onClick={() => set("italic", !form.italic)}><i>I</i></button>
+            <button type="button" title="CAPITALS" className={on(form.uppercase)} onClick={() => set("uppercase", !form.uppercase)}>Aa</button>
+            <button type="button" title="Shadow" className={on(form.shadow)} onClick={() => set("shadow", !form.shadow)}>S</button>
+            <button type="button" title="Outline" className={on(form.outline > 0)} onClick={() => set("outline", form.outline > 0 ? 0 : 2)}>O</button>
+          </div>
+          <div className="segmented" id="th-align">
+            {(["left", "center", "right"] as const).map((a) => (
+              <button key={a} type="button" title={a === "center" ? "Centre" : `Align ${a}`} className={on(form.align === a)} onClick={() => set("align", a)}>&#9776;</button>
+            ))}
+          </div>
+          <div className="segmented" id="th-position">
+            {([["top", "Top", "↑"], ["middle", "Middle", "↕"], ["bottom", "Bottom", "↓"]] as const).map(([p, label, glyph]) => (
+              <button key={p} type="button" title={label} className={on(form.position === p)} onClick={() => set("position", p)}>{glyph}</button>
+            ))}
+          </div>
+          <button type="button" disabled={!form.text_box} title="Put the words back in the usual place" onClick={() => set("text_box", null)}>Reset box</button>
+        </div>
+        <div className="te-body">
+          <div className="te-slides" aria-label="Slides">
+            <div className="te-master chosen" title="The Master slide: every slide follows it">
+              <div className="te-thumb">
+                <SlideView content={content} video="still" className="h-full w-full" />
+              </div>
+              <span>Master</span>
             </div>
-            <label htmlFor="th-bg">Background</label>
-            <select id="th-bg" value={form.background_type} onChange={(e) => set("background_type", e.target.value)}>
-              <option value="color">Colour</option>
-              <option value="image">Picture</option>
-              <option value="video">Video</option>
-            </select>
-            <span>Colours</span>
-            <div className="bar">
-              <input type="color" title="Top colour" value={form.background_color} onChange={(e) => set("background_color", e.target.value)} />
-              <input type="color" title="Bottom colour" value={form.background_color2} onChange={(e) => set("background_color2", e.target.value)} />
-              <span className="help">top and bottom</span>
+          </div>
+          <div className="ed-stage">
+            <div id="theme-sample" className="ed-canvas" ref={canvas}>
+              <div className="ed-slide">
+                <SlideView content={content} video="play" className="h-full w-full" />
+              </div>
+              <div
+                className="ed-box"
+                title="Drag to move the words"
+                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` }}
+                onPointerDown={(e) => drag(e, "move")}
+              >
+                {HANDLES.map((name) => (
+                  <span key={name} className={`ed-handle ${name}`} title="Drag to resize" onPointerDown={(e) => drag(e, name)} />
+                ))}
+              </div>
             </div>
-            <label htmlFor="th-media">Picture / video</label>
-            <div className="bar">
+            <p className="help">Drag the box to move the words. Drag its corners to change its size.</p>
+          </div>
+          <div className="ed-inspector te-inspector">
+            <h3>Background</h3>
+            <div className="grid">
+              <label htmlFor="th-bg">Type</label>
+              <select id="th-bg" value={form.background_type} onChange={(e) => set("background_type", e.target.value)}>
+                <option value="color">Colour</option>
+                <option value="image">Picture</option>
+                <option value="video">Video</option>
+              </select>
+              <span>Colours</span>
+              <div className="bar">
+                <input type="color" title="Top colour" value={form.background_color} onChange={(e) => set("background_color", e.target.value)} />
+                <input type="color" title="Bottom colour" value={form.background_color2} onChange={(e) => set("background_color2", e.target.value)} />
+              </div>
+              <label htmlFor="th-media">Media</label>
               <select
                 id="th-media"
                 value={op.mediaItems.some((m) => m.id === form.media_id) ? form.media_id : ""}
@@ -265,34 +298,26 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
                   <option key={m.id} value={m.id}>{`${m.kind === "video" ? "Video" : "Picture"}: ${m.name}`}</option>
                 ))}
               </select>
+              <span />
               <button id="th-upload" type="button" onClick={upload}>Choose file…</button>
+              <label htmlFor="th-dim">Darken</label>
+              <input id="th-dim" type="range" min={0} max={90} value={form.dim} onChange={(e) => set("dim", Number(e.target.value))} />
             </div>
-            <label htmlFor="th-dim">Darken background</label>
-            <input id="th-dim" type="range" min={0} max={90} value={form.dim} onChange={(e) => set("dim", Number(e.target.value))} />
-            <label htmlFor="th-transition">Slide change</label>
-            <select id="th-transition" value={form.transition} onChange={(e) => set("transition", e.target.value)}>
-              <option value="fade">Fade</option>
-              <option value="none">Cut</option>
-            </select>
-            <span>Title and author</span>
-            <label><input type="checkbox" checked={form.show_footer} onChange={(e) => set("show_footer", e.target.checked)} /> Show on the first slide</label>
-          </div>
-          <div>
-            <div id="theme-sample" className="monitor" ref={canvas}>
-              <SlideView content={content} video="play" className="h-full w-full" />
-              <div
-                className="ed-box"
-                title="Drag to move the words"
-                style={{ left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%` }}
-                onPointerDown={(e) => drag(e, "move")}
-              >
-                {HANDLES.map((name) => (
-                  <span key={name} className={`ed-handle ${name}`} title="Drag to resize" onPointerDown={(e) => drag(e, name)} />
-                ))}
-              </div>
+            <h3>Text</h3>
+            <div className="grid">
+              <label htmlFor="th-outline">Outline</label>
+              <input id="th-outline" type="range" min={0} max={8} value={form.outline} onChange={(e) => set("outline", Number(e.target.value))} />
             </div>
-            <p className="help">Drag the box to move the words. Drag its corners to change its size.</p>
-            <button type="button" disabled={!form.text_box} onClick={() => set("text_box", null)}>Put the words back in the usual place</button>
+            <h3>Theme</h3>
+            <div className="grid">
+              <label htmlFor="th-transition">Slide change</label>
+              <select id="th-transition" value={form.transition} onChange={(e) => set("transition", e.target.value)}>
+                <option value="fade">Fade</option>
+                <option value="none">Cut</option>
+              </select>
+              <span>Title and author</span>
+              <label><input type="checkbox" checked={form.show_footer} onChange={(e) => set("show_footer", e.target.checked)} /> Show on the first slide</label>
+            </div>
           </div>
         </div>
         <p id="theme-error" className="error" role="alert">{error}</p>
