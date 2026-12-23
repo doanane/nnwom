@@ -100,13 +100,35 @@ _SQUASHED = sorted({k for k in _NAMES if len(k) >= 5 and not k[0].isdigit()})
 _NUMBERED = sorted({k for k in _NAMES if k[0].isdigit() and len(k) >= 6})
 
 
+def sound(word: str) -> str:
+    """How a word sounds, roughly: letters that sound alike are one, vowels after the first go."""
+    w = word.lower()
+    for a, b in (("tion", "sn"), ("sion", "sn"), ("shun", "sn"), ("ph", "f"), ("ck", "k"), ("sch", "sk"), ("ch", "k"), ("kn", "n"), ("wr", "r"), ("gh", ""), ("th", "t"), ("sh", "s"), ("x", "ks"), ("q", "k"), ("z", "s"), ("v", "f"), ("w", "u")):
+        w = w.replace(a, b)
+    w = "".join("s" if c == "c" and (i + 1 < len(w) and w[i + 1] in "eiy") else "k" if c == "c" else c for i, c in enumerate(w))
+    w = "".join(c for c in w if c != "h" or False)
+    keep = w[:1] + "".join(c for c in w[1:] if c not in "aeiouy")
+    return "".join(c for i, c in enumerate(keep) if i == 0 or c != keep[i - 1])
+
+
+def _score(word: str, name: str) -> float:
+    """How near a said word is to a book name: spelling and sound together, 0 to 1."""
+    spelt = difflib.SequenceMatcher(None, word, name).ratio()
+    heard = difflib.SequenceMatcher(None, sound(word), sound(name)).ratio()
+    return max(spelt, 0.5 * spelt + 0.5 * heard if spelt >= 0.6 else 0)
+
+
 def _fuzzy(word: str, numbered: str = "") -> str | None:
-    """A book said badly ("galations", "philipians"): the nearest name, or None."""
+    """A book said badly ("galations", "philipians", "ephesions"): the nearest name, or None."""
     if len(word) < 5 or word in _FILLER:
         return None
     pool = [k[1:] for k in _NUMBERED if k[0] == numbered] if numbered else _SQUASHED
-    close = difflib.get_close_matches(word, pool, n=1, cutoff=0.82)
-    return (numbered + close[0]) if close else None
+    best, top = None, 0.0
+    for name in pool:
+        got = _score(word, name)
+        if got > top:
+            best, top = name, got
+    return (numbered + best) if best and top >= 0.8 else None
 
 
 def _book_at(items: list[Item], i: int) -> tuple[str, int, bool] | None:
@@ -159,7 +181,9 @@ def spoken_reference(text: str) -> dict | None:
             continue
         name, j, near = book
         limit = CHAPTERS[names.index(name)]
+        before = j
         j = _skip(items, j, SKIP | CHAPTER)
+        told = any(items[x][0] == "w" and items[x][1] in CHAPTER for x in range(before, j))  # "chapter" was said
         chapter = _number_item(items, j)
         verse_word = j < len(items) and items[j][0] == "w" and items[j][1] in VERSE
         if name in ONE_CHAPTER and (verse_word or not chapter):
@@ -192,7 +216,7 @@ def spoken_reference(text: str) -> dict | None:
                 first_n, k = first
             else:
                 first_n, implied = 1, True
-                if near:
+                if near and not told:
                     i += 1  # a badly said book needs its verse too, or ordinary talk would match
                     continue
         last_n = first_n
