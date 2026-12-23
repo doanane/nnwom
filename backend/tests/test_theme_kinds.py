@@ -1,5 +1,7 @@
 """Themes are filed under Song, Scripture or Presentation, as in EasyWorship."""
 
+from tests.test_bible_listen import client_with_bible  # noqa: F401,E402
+
 DATA = {"font": "Noto Sans", "kind": "song"}
 
 
@@ -54,3 +56,14 @@ def test_the_microphone_is_not_left_on_from_last_time(app, data_dir, empty_dir):
     app.state.services.settings.set("scripture_listen", True)
     again = create_app(data_dir, empty_dir)  # the app is opened again
     assert again.state.services.settings.get("scripture_listen") is False
+
+
+def test_presentation_detail_carries_its_own_theme(client_with_bible):
+    client = client_with_bible
+    """The editor draws a Bible passage with the theme it was made with, not the default one."""
+    made = client.post("/api/themes", json={"name": "Blue", "data": {**DATA, "kind": "scripture", "background_color": "#123456"}}).json()
+    client.post(f"/api/themes/{made['id']}/default")
+    client.post("/api/bible/present", json={"q": "John 3:16", "version": "kjv"})
+    first = client.get("/api/messages").json()[0]
+    detail = client.get(f"/api/messages/{first['id']}").json()
+    assert detail["theme"]["background_color"] == "#123456"
