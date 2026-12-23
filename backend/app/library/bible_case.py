@@ -6,7 +6,7 @@ the same Bible capitalises it in the middle of a sentence far more often than no
 
 import re
 
-OPENING = re.compile(r"^([^A-Za-z]*)((?:[A-Z]{2,}\b[^A-Za-z]*)+)(?=[a-z]|\s|$)")
+OPENING = re.compile(r"^([^A-Za-z]*)((?=[AIO]\W+[A-Z]{2}|[A-Z]{2})(?:(?:[A-Z]{2,}|[AIO])\b[^A-Za-z]*)+)(?=[a-z]|\s|$)")
 WORD = re.compile(r"[A-Za-z]+")
 
 
@@ -38,7 +38,7 @@ def _sentence(run: str, capital: dict[str, int], small: dict[str, int]) -> str:
         out.append(run[at : match.start()])
         word = match.group().lower()
         after_stop = not first and run[:match.start()].rstrip()[-1:] in ".?!"
-        if first or after_stop or capital.get(word, 0) > small.get(word, 0):
+        if first or after_stop or word in ("i", "o") or capital.get(word, 0) > small.get(word, 0):
             word = word.capitalize()
         out.append(word)
         at = match.end()
