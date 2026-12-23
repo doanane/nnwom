@@ -165,3 +165,16 @@ def test_a_note_kept_as_rtf_is_read_as_words():
 def test_asking_first_is_the_usual(client):
     assert client.get("/api/settings").json()["scripture_confirm"] is True
     assert client.patch("/api/settings", json={"scripture_confirm": False}).status_code == 200
+
+
+def test_badly_said_books_still_resolve():
+    from app.library.spoken import spoken_reference
+
+    said = {
+        "dutronomy 6 4": "Deuteronomy 6:4", "revelashun 21 4": "Revelation 21:4", "filipians 4 13": "Philippians 4:13",
+        "jeremaya 29 11": "Jeremiah 29:11", "malakai 3 10": "Malachi 3:10", "habakuk 2 4": "Habakkuk 2:4",
+    }
+    for text, place in said.items():
+        assert spoken_reference(text)["q"] == place
+    for talk in ("the number 3 is", "we are talking about it", "please remember the sermon"):
+        assert spoken_reference(talk) is None
