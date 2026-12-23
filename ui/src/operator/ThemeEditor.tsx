@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "./api";
 import { Dialog } from "./Dialog";
 import { useImporting } from "./importing";
@@ -154,8 +154,10 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
     holder.addEventListener("pointercancel", stop);
   };
 
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
+  const made = useRef<string | null>(null); // the id of a new theme once Apply has saved it
+
+  /** Saves the theme; with `leave`, closes the editor too (OK), otherwise it stays open (Apply). */
+  const save = async (leave: boolean) => {
     const { name, ...data } = form;
     const body = { name: name.trim(), data: { ...data, media_id: data.media_id || null } };
     try {
@@ -163,14 +165,16 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
       if (type !== "color" && !op.mediaItems.some((m) => m.id === data.media_id && m.kind === type)) {
         throw new Error(`Choose a ${type === "image" ? "picture" : "video"} first.`);
       }
-      if (theme) await api("PUT", `/themes/${theme.id}`, body);
-      else await api("POST", "/themes", body);
+      const id = theme?.id ?? made.current;
+      if (id) await api("PUT", `/themes/${id}`, body);
+      else made.current = (await api<{ id: string }>("POST", "/themes", body)).id;
       if (theme && apply) {
         await op.loadThemes();
         await op.loadSetlists();
         op.bumpSongs();
       }
-      onClose();
+      setError("");
+      if (leave) onClose();
       toast("Theme saved.");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Could not save.");
@@ -191,7 +195,7 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
 
   return (
     <Dialog id="theme-editor" open={open} onClose={onClose}>
-      <form id="theme-form" onSubmit={save}>
+      <form id="theme-form" onSubmit={(event) => { event.preventDefault(); void save(true); }}>
         <h2 id="theme-heading">{theme ? "Edit theme" : "New theme"}</h2>
         <div className="theme-layout">
           <div className="grid">
@@ -299,8 +303,9 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
             </label>
           )}
           <span className="spacer" />
+          <button type="button" onClick={() => void save(false)}>Apply</button>
+          <button type="submit" className="primary">OK</button>
           <button type="button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary">Save theme</button>
         </div>
       </form>
     </Dialog>
