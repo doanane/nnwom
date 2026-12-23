@@ -190,3 +190,12 @@ def test_verses_opening_in_capitals_become_sentences():
         "Then the Lord said to Moses and God spoke.",
         "Now God said so.",
     ]
+
+
+def test_openings_that_start_with_a_single_letter_are_tidied_too():
+    from app.library.bible_case import tidy
+
+    books = [{"name": "X", "chapters": [["A LONG time after that, the Lord spoke.", "O LORD, rebuke me not.", "JOSHUA SON of Nun sent two men."]]}]
+    tidy(books)
+    first, second, third = books[0]["chapters"][0]
+    assert first.startswith("A long time") and second.startswith("O ") and not second[2:6].isupper() and third.startswith("Joshua")
