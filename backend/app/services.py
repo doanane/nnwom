@@ -97,6 +97,7 @@ class Services:
         # window opens at once even on the first start.
         self._library_file = library_file
         self.bible = Bible(bible_file, data_dir / "bibles")
+        self.settings.set("scripture_listen", False)  # the microphone is never left on from last time
         self.bible_catalog = BibleCatalog()
         self.bible_finder = Finder(self.bible, lambda: self.hub.publish({"type": "bibles"}))
         if catalog_file and not self.settings.get("bibles_looked"):
