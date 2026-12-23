@@ -988,7 +988,7 @@ button.more {
 /* ---- the Bible table: columns that can be pulled wider, and sorted */
 
 .content {
-  --c1: 96px;
+  --c1: 104px;
   --c2: 150px;
 }
 
