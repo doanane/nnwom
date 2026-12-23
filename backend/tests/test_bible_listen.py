@@ -199,3 +199,10 @@ def test_openings_that_start_with_a_single_letter_are_tidied_too():
     tidy(books)
     first, second, third = books[0]["chapters"][0]
     assert first.startswith("A long time") and second.startswith("O ") and not second[2:6].isupper() and third.startswith("Joshua")
+
+
+@pytest.mark.parametrize("said", ["Jeremiah 17 and verse 10", "Jeremiah 17 and the verse 10", "Jeremiah chapter 17 and verse 10", "Jeremiah seventeen verse ten", "Jeremiah 17 in verse 10"])
+def test_a_chapter_and_verse_said_with_link_words(said):
+    from app.library.spoken import spoken_reference
+
+    assert spoken_reference(said)["q"] == "Jeremiah 17:10"
