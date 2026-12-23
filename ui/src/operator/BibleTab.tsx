@@ -3,7 +3,7 @@ import { api } from "./api";
 import { useDialogs } from "./dialogState";
 import { dragProps } from "./dnd";
 import { BibleBadge, Icon } from "./icons";
-import { useHeard } from "./ScriptureListener";
+import { useMenu, type MenuItem } from "./Menu";
 import { useOp } from "./store";
 import { useToast } from "./Toast";
 import { useVerses, type VerseRef } from "./verse";
@@ -13,7 +13,7 @@ type Text = { id: string; short: string; books: { name: string; chapters: string
 type Hit = { reference: string; text: string };
 type Loc = { b: number; c: number; v: number };
 
-const ROW = 48;
+const LINE = 20; // the height of a line of words, in pixels
 const cache = new Map<string, Text>();
 const sizes = new Map<string, number>(); // how many verses each cached text had
 const WIDTHS: [number, number] = [96, 150];
@@ -33,14 +33,17 @@ const bookLabel = (name: string) => (name === "Psalms" ? "Psalm" : name);
 
 /** The Bible tab: a list of Bibles, a box to type a place (Tab moves book, chapter, verse), and every verse. */
 export function BibleTab() {
-  const { attempt } = useToast();
+  const { attempt, toast } = useToast();
+  const [again, setAgain] = useState(0);
   const dialogs = useDialogs();
   const op = useOp();
   const verses = useVerses();
-  const heard = useHeard();
+  const { openMenu } = useMenu();
   const stamp = op.biblesVersion + dialogs.biblesVersion; // changes when Bibles are added or removed, here or elsewhere
   const listening = Boolean(op.settings?.scripture_listen);
   const [sort, setSort] = useState<Sort>(() => saved("nnwom-bible-sort", { by: "ref", desc: false }));
+  const [lines, setLines] = useState<number>(() => saved("nnwom-bible-lines", 2));
+  const ROW = LINE * lines + 8;
   const [widths, setWidths] = useState<[number, number]>(() => saved("nnwom-bible-cols", WIDTHS));
   const [versions, setVersions] = useState<Version[]>([]);
   const [aliases, setAliases] = useState<Record<string, string>>({});
@@ -101,7 +104,7 @@ export function BibleTab() {
       current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, versions]);
+  }, [version, versions, again]);
 
   const inPlaces = mode === "place";
 
@@ -142,11 +145,11 @@ export function BibleTab() {
     if (row * ROW < area.scrollTop) area.scrollTop = row * ROW;
     else if ((row + 1) * ROW > area.scrollTop + area.clientHeight) area.scrollTop = (row + 1) * ROW - area.clientHeight;
   };
-  const sortBy = (by: Sort["by"]) => {
-    const next = sort.by === by ? { by, desc: !sort.desc } : { by, desc: false };
+  const setSorted = (next: Sort) => {
     localStorage.setItem("nnwom-bible-sort", JSON.stringify(next));
     setSort(next);
   };
+  const sortBy = (by: Sort["by"]) => setSorted(sort.by === by ? { by, desc: !sort.desc } : { by, desc: false });
   const widen = (which: 0 | 1) => (event: PointerEvent<HTMLElement>) => {
     event.preventDefault();
     event.stopPropagation();
@@ -397,8 +400,14 @@ export function BibleTab() {
         key={n}
         role="row"
         className={`verse-row${chosen(i) ? " on" : ""}`}
-        style={{ top: n * ROW }}
+        style={{ top: n * ROW, height: ROW }}
         onClick={(event) => pick(i, event.shiftKey)}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!chosen(i)) pick(i, false);
+          openMenu(event.clientX, event.clientY, menu());
+        }}
         onDoubleClick={() => {
           pick(i, false);
           const ref = refFor(i);
@@ -408,10 +417,42 @@ export function BibleTab() {
       >
         <span className="tr">{text?.short}</span>
         <span className="rf">{r.ref}</span>
-        <span className="words">{r.words}</span>
+        <span className="words" style={{ WebkitLineClamp: lines }}>{r.words}</span>
       </div>,
     );
   }
+
+  const copyScripture = () => {
+    const ref = refFor();
+    if (!ref) return;
+    let body: string;
+    let label: string;
+    if (inPlaces && text) {
+      const lo = Math.min(...sel);
+      const hi = Math.max(...sel);
+      body = Array.from({ length: hi - lo + 1 }, (_, n) => row(lo + n).words).join(" ");
+      label = ref.q;
+    } else {
+      body = hits[hit]?.text ?? "";
+      label = hits[hit]?.reference ?? "";
+    }
+    void navigator.clipboard.writeText(`${body}\n${label} (${text?.short ?? ""})`).then(() => toast("Copied."));
+  };
+
+  /** The right-click menu of the table. */
+  const menu = (): MenuItem[] => [
+    { label: "View", action: () => {}, children: [1, 2, 3].map((n) => ({ label: n === 1 ? "One Line" : n === 2 ? "Two Lines" : "Three Lines", checked: lines === n, action: () => { localStorage.setItem("nnwom-bible-lines", String(n)); setLines(n); } })) },
+    { label: "Sort by", action: () => {}, children: [
+      { label: "Reference", checked: sort.by === "ref", action: () => setSorted({ by: "ref", desc: sort.desc }) },
+      { label: "Scripture", checked: sort.by === "words", action: () => setSorted({ by: "words", desc: sort.desc }) },
+      { separator: true },
+      { label: "Ascending", checked: !sort.desc, action: () => setSorted({ ...sort, desc: false }) },
+      { label: "Descending", checked: sort.desc, action: () => setSorted({ ...sort, desc: true }) },
+    ] },
+    { label: "Refresh", action: () => { cache.delete(version); setAgain((n) => n + 1); } },
+    { separator: true },
+    { label: "Copy Scripture to Clipboard", disabled: !refFor(), action: copyScripture },
+  ];
 
   /** The button beside the box swaps between typing a place and searching words. */
   const toggle = () => {
@@ -492,7 +533,7 @@ export function BibleTab() {
             Scripture
           </span>
         </div>
-        <div ref={list} id="bible-verses" role="grid" onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
+        <div ref={list} id="bible-verses" role="grid" onContextMenu={(event) => { event.preventDefault(); openMenu(event.clientX, event.clientY, menu()); }} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
           <div style={{ height: count * ROW, position: "relative" }}>{rows}</div>
           {!text && versions.length > 0 && <p className="note">Opening the Bible…</p>}
           {!versions.length && <p className="note">No Bible is here yet. Choose More Available and add one.</p>}
@@ -501,12 +542,6 @@ export function BibleTab() {
         </div>
         <div className="library-footer">
           <span className="count">{inPlaces ? `${locs.length} references` : `${hits.length} found`}</span>
-          {listening && (
-            <span className="hearing" role="status" title="A place you say aloud is shown on the screen">
-              <Icon name="mic" />
-              {heard.words || "Listening for a place"}
-            </span>
-          )}
           <span className="spacer" />
           <button
             id="bible-listen"
@@ -517,7 +552,7 @@ export function BibleTab() {
             onClick={() => void attempt(() => api("PATCH", "/settings", { scripture_listen: !listening }))}
           >
             <Icon name="mic" />
-            Listen
+            {listening ? "Listening" : "Listen"}
           </button>
           {inPlaces && <button type="button" onClick={wholeChapter}>Whole chapter</button>}
           <button id="bible-show" type="button" className="primary" onClick={() => act("show")}><Icon name="send" />Show</button>
