@@ -1,5 +1,5 @@
 export const REPO = "https://github.com/doanane/nnwom";
-export const VERSION = "1.21.0";
+export const VERSION = "1.21.1";
 export const SHA256 = "e9fadf714488d3b0cf0cd020c0597db62c87a772c4bd6f04da61fa8773cdd85c";
 export const EXE_URL = `${REPO}/releases/download/v${VERSION}/Nnwom-Setup-${VERSION}.exe`;
 
@@ -27,6 +27,29 @@ export type Release = { version: string; when: string; groups: ReleaseGroup[] };
 
 /** Newest first. To publish a version, add an entry on top and update VERSION and SHA256 above. */
 export const releases: Release[] = [
+  {
+    version: "1.21.1",
+    when: "December 2026",
+    groups: [
+      {
+        title: "New",
+        items: [
+          "Say a book and chapter, even badly, and the Bible tab opens on that chapter with verse 1 chosen.",
+          "Scripture themes are edited on a Master slide with a toolbar, and the words can be dragged.",
+          "Right-click menus in the Bible table, the Themes list and the schedule.",
+          "OK, Apply and Cancel in the song, presentation and theme editors.",
+        ],
+      },
+      {
+        title: "Fixed",
+        items: [
+          "A Bible passage keeps its scripture theme when its presentation is opened for editing.",
+          "The schedule thumbnail shows the words as well as the background.",
+          "Listen is off when the app starts, and its button is blue, not red.",
+        ],
+      },
+    ],
+  },
   {
     version: "1.21.0",
     when: "December 2026",
