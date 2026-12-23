@@ -437,7 +437,7 @@ export function BibleTab() {
         onDoubleClick={() => {
           pick(i, false);
           const ref = refFor(i);
-          if (ref) void verses.show(ref);
+          if (ref) void verses.open(ref);
         }}
         {...dragProps({ verse: JSON.stringify(refFor(i) ?? {}) }, r.ref)}
       >
