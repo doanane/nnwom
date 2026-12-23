@@ -36,7 +36,7 @@ function Shot({ item }: { item: SetlistItem }) {
         <Thumb theme={{ background_type: "video", media: { url: item.url! } }} settings={op.settings} />
       )}
       {item.song_id && song && (
-        <Thumb theme={song.theme} decor={song.slides[0]?.decor} settings={op.settings} />
+        <Thumb theme={song.theme} lines={song.slides[0]?.lines} decor={song.slides[0]?.decor} settings={op.settings} />
       )}
       <span className="kind">
         <Icon name={kindIcon(item.kind)} />
@@ -91,6 +91,9 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
   const verses = useVerses();
   const { setlist } = op;
   const [opened, setOpened] = useState<Set<string>>(new Set());
+  // With this on, dragging something over the schedule opens every song so it can be dropped between its slides.
+  const [autoOpen, setAutoOpen] = useState(() => localStorage.getItem("nnwom-schedule-autoexpand") === "1");
+  const openedForDrag = useRef(false);
   const [marked, setMarked] = useState<{ id: string; at: "before" | "after" | "on" } | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const size = useViewSize("schedule");
@@ -177,6 +180,14 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
       { separator: true },
       { label: "Expand All Items", disabled: !songs.length, action: () => setOpened(new Set(songs.map((i) => i.id))) },
       { label: "Collapse All Items", disabled: !opened.size, action: () => setOpened(new Set()) },
+      {
+        label: "Auto-Expand Items When Dragging",
+        checked: autoOpen,
+        action: () => {
+          localStorage.setItem("nnwom-schedule-autoexpand", autoOpen ? "0" : "1");
+          setAutoOpen(!autoOpen);
+        },
+      },
       { separator: true },
       {
         label: "Check Schedule for changes",
@@ -254,11 +265,18 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
     },
     {
       over: (event, kind) => {
+        if (autoOpen && !openedForDrag.current && setlist) {
+          openedForDrag.current = true;
+          setOpened(new Set(setlist.items.filter((i) => i.song_id).map((i) => i.id)));
+        }
         const { row, after } = place(event);
         if (kind === "media" && songUnder(event)) setMarked({ id: row!.dataset.id!, at: "on" });
         else setMarked(row ? { id: row.dataset.id!, at: after ? "after" : "before" } : null);
       },
-      leave: () => setMarked(null),
+      leave: () => {
+        openedForDrag.current = false;
+        setMarked(null);
+      },
     },
   );
 
