@@ -123,6 +123,8 @@ def spoken(body: Spoken, s: ServicesDep):
     return {
         "found": True,
         "implied": said["implied"],
+        "book": found["book"],
+        "chapter": found["chapter"],
         "text": " ".join(v["text"] for v in found["verses"] if first <= v["n"] <= last)[:400],
         "matches": [],
         "q": f"{found['book']} {found['chapter']}:{first}" + (f"-{last}" if last > first else ""),
