@@ -4,11 +4,13 @@ import { Icon } from "./icons";
 import { listen } from "./listenEngine";
 import { useOp } from "./store";
 import { useToast } from "./Toast";
+import { BOOK_NAMES } from "./bibleBooks";
+import { goToBible } from "./bibleGo";
 import { useVerses } from "./verse";
 
 type Engines = { browser_ok: boolean; whisper_installed: boolean; mic: string };
 type Match = { q: string; reference: string; text: string; first: number; last: number; version: string };
-type Spoken = Partial<Match> & { found: boolean; implied?: boolean; matches: Match[] };
+type Spoken = Partial<Match> & { found: boolean; implied?: boolean; book?: string; chapter?: number; matches: Match[] };
 
 /** A place that was heard, waiting to be shown. */
 export type Heard = { listening: boolean; words: string; pending: Match[] };
@@ -79,9 +81,12 @@ export function ScriptureListener() {
       }
       if (!alive) return;
       if (said.found && said.q) {
+        if (said.book && said.chapter) goToBible({ book: said.book, chapter: said.chapter, first: said.first ?? 1, last: said.last ?? 1 });
         const match = { q: said.q, reference: said.reference ?? said.q, text: said.text ?? "", first: said.first ?? 1, last: said.last ?? 1, version };
         // "Psalm 23" may be followed by "verse 4": wait a little before letting those words go.
         if (!said.implied || all.length - consumed > 12) consumed = all.length;
+        // Only a book and chapter: the chapter is listed with verse 1 chosen, and nothing goes on the screen.
+        if (said.implied) return;
         if (match.q === shownAt.current.q && Date.now() - shownAt.current.at < SAME) return;
         if (latest.current.ask) {
           update({ pending: [match, ...heard.pending.filter((m) => m.q !== match.q)].slice(0, 5), words: "" });
@@ -124,6 +129,7 @@ export function ScriptureListener() {
       update({ listening: true });
       stop = listen({
         engine,
+        hints: BOOK_NAMES,
         fallback: engines.whisper_installed,
         clip: false,
         transcribe: async (wav) => (await api<{ text: string }>("POST", "/listen/transcribe", wav)).text,
