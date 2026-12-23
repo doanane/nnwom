@@ -77,7 +77,7 @@ dialog h3 {
 }
 
 #theme-editor {
-  width: min(980px, 96vw);
+  width: min(1120px, 96vw);
 }
 
 .theme-layout {
@@ -897,4 +897,56 @@ dialog.sync {
 #menu li.has-sub:hover > button:not(:disabled) {
   background: var(--select);
   color: #fff;
+}
+
+/* ---- the theme editor: a toolbar, the Master slide, a canvas and the settings */
+.te-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.te-head input {
+  flex: 1;
+  max-width: 320px;
+}
+.te-size {
+  width: 56px;
+  text-align: center;
+  border-radius: 0;
+}
+.te-body {
+  display: grid;
+  grid-template-columns: 130px minmax(300px, 1fr) 240px;
+  gap: 10px;
+}
+.te-slides {
+  border: 1px solid var(--seam);
+  background: var(--header);
+  padding: 8px;
+  min-height: 160px;
+}
+.te-master {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  font-size: 12px;
+  text-align: center;
+}
+.te-master.chosen {
+  outline: 2px solid var(--select);
+}
+.te-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+.te-inspector {
+  max-height: 52vh;
+}
+@media (max-width: 900px) {
+  .te-body {
+    grid-template-columns: 1fr;
+  }
 }
