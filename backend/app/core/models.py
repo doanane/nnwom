@@ -215,6 +215,15 @@ class SettingsPatch(BaseModel):
     scripture_confirm: bool | None = None
 
 
+class TextBox(BaseModel):
+    """Where the words sit on the slide, in percent of its width and height."""
+
+    x: float = Field(ge=0, le=95)
+    y: float = Field(ge=0, le=95)
+    w: float = Field(ge=5, le=100)
+    h: float = Field(ge=5, le=100)
+
+
 class ThemeData(BaseModel):
     """How lyrics look. Sizes are pixels on a 1080-pixel-high screen."""
 
@@ -238,6 +247,7 @@ class ThemeData(BaseModel):
     transition: Literal["none", "fade"] = "fade"
     show_footer: bool = False  # song title and author on the first slide
     kind: Literal["song", "scripture", "presentation"] = "song"  # which list of themes it is in
+    text_box: TextBox | None = None  # None: the usual place, nearly the whole slide
 
 
 class ThemeIn(BaseModel):
