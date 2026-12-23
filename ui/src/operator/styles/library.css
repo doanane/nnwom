@@ -1048,27 +1048,10 @@ button.more {
   opacity: 0.6;
 }
 
-.library-footer .hearing {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 45%;
-  overflow: hidden;
-  color: #e4572e;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.library-footer .hearing .icon {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
-
 #bible-listen.on {
-  border-color: #e4572e;
+  border-color: var(--select);
   color: #fff;
-  background: #c4411c;
+  background: var(--select);
 }
 
 /* ---- the Themes list */
@@ -1154,7 +1137,7 @@ button.more {
   gap: 6px;
   padding: 4px 6px 4px 10px;
   border-bottom: 1px solid var(--seam);
-  color: #e4572e;
+  color: var(--select);
 }
 
 #heard-panel .head .icon {
@@ -1200,4 +1183,12 @@ button.more {
   color: var(--muted);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.gallery.small {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.gallery.small .tile .caption .badge {
+  display: none;
 }
