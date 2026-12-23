@@ -37,3 +37,20 @@ def test_choosing_a_scripture_theme_files_it_under_scripture(client):
     plain = make(client, "Plain look", "song")
     got = client.post(f"/api/themes/{plain['id']}/scripture").json()
     assert got["kind"] == "scripture" and got["is_scripture"] is True
+
+
+def test_a_theme_remembers_where_its_words_sit(client):
+    box = {"x": 10, "y": 8, "w": 80, "h": 60}
+    made = client.post("/api/themes", json={"name": "Verse box", "data": {**DATA, "kind": "scripture", "text_box": box}}).json()
+    assert made["text_box"] == box
+    assert client.get("/api/themes").json()[0]["text_box"] is None  # the usual place
+    bad = client.post("/api/themes", json={"name": "Off", "data": {**DATA, "text_box": {"x": 10, "y": 8, "w": 2, "h": 60}}})
+    assert bad.status_code == 422
+
+
+def test_the_microphone_is_not_left_on_from_last_time(app, data_dir, empty_dir):
+    from app.main import create_app
+
+    app.state.services.settings.set("scripture_listen", True)
+    again = create_app(data_dir, empty_dir)  # the app is opened again
+    assert again.state.services.settings.get("scripture_listen") is False
