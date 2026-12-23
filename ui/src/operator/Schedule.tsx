@@ -10,7 +10,7 @@ import { Thumb } from "./Thumb";
 import { useToast } from "./Toast";
 import { today, useOp } from "./store";
 import { useVerses, type VerseRef } from "./verse";
-import { useViewSize, ViewSizeButton } from "./viewSize";
+import { setViewSize, SIZES, useViewSize, ViewSizeButton } from "./viewSize";
 import { PanelMax, useLayout } from "./Workspace";
 import type { SetlistItem } from "./types";
 
@@ -86,7 +86,7 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
 }) {
   const op = useOp();
   const { openMenu } = useMenu();
-  const { attempt } = useToast();
+  const { attempt, toast } = useToast();
   const media = useMediaActions();
   const verses = useVerses();
   const { setlist } = op;
@@ -122,6 +122,8 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
     void op.changeSetlist("PATCH", `/setlist-items/${item.id}`, { [key]: answer });
   };
 
+  const openTab = (name: string) => window.dispatchEvent(new CustomEvent("nnwom-tab", { detail: name }));
+
   const moveBy = (item: SetlistItem, step: number) => {
     const ids = setlist!.items.map((i) => i.id);
     const from = ids.indexOf(item.id);
@@ -137,6 +139,18 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
     const at = all.findIndex((i) => i.id === item.id);
     const songs = all.filter((i) => i.song_id);
     return [
+      {
+        label: "Add Item",
+        icon: "plus",
+        action: () => {},
+        children: [
+          { label: "Song…", action: () => openTab("songs") },
+          { label: "Picture or Video…", action: () => openTab("media") },
+          { label: "Bible Passage…", action: () => openTab("bible") },
+          { label: "Presentation…", action: () => openTab("messages") },
+        ],
+      },
+      { separator: true },
       { label: "Show on screen", icon: "send", action: () => show(item) },
       { label: "Show in Preview", icon: "screen", action: () => open(item) },
       { separator: true },
@@ -148,6 +162,8 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
       },
       { label: "Edit Title…", action: () => rename(item, "title", "Title shown in this schedule:", item.title) },
       { label: "Edit Note…", action: () => rename(item, "note", "Note for this place in the schedule:", item.note) },
+      { separator: true },
+      { label: "Duplicate Item", action: () => void op.schedule([item.song_id ? { song_id: item.song_id } : { media_id: item.media_id! }], at + 1) },
       { separator: true },
       { label: "Move Item Up", icon: "up", disabled: at <= 0, action: () => moveBy(item, -1) },
       { label: "Move Item Down", icon: "down", disabled: at >= all.length - 1, action: () => moveBy(item, 1) },
@@ -162,7 +178,16 @@ export function Schedule({ onNew, onOpenEditor, onOpenMessageEditor }: {
       { label: "Expand All Items", disabled: !songs.length, action: () => setOpened(new Set(songs.map((i) => i.id))) },
       { label: "Collapse All Items", disabled: !opened.size, action: () => setOpened(new Set()) },
       { separator: true },
+      {
+        label: "Check Schedule for changes",
+        action: () => void op.loadSetlists().then(() => toast("The schedule is up to date.")),
+      },
       { label: "Refresh Thumbnails", action: op.bumpSongs },
+      {
+        label: "View",
+        action: () => {},
+        children: SIZES.map(([name, label]) => ({ label, checked: size === name, action: () => setViewSize("schedule", name) })),
+      },
     ];
   };
 
