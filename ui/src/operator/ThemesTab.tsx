@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { dragProps } from "./dnd";
 import { BibleBadge, Icon } from "./icons";
@@ -46,6 +46,9 @@ export function ThemesTab({ onEdit }: { onEdit: (theme: ThemeRow | null, kind?: 
   const { openMenu, openMenuAt } = useMenu();
   const [kind, setKind] = useState<Kind>(() => (localStorage.getItem("nnwom-theme-kind") as Kind) || "song");
   const [find, setFind] = useState("");
+  const [picked, setPicked] = useState<string | null>(null); // the theme the right-click menu is about
+  const [small, setSmall] = useState(() => localStorage.getItem("nnwom-theme-view") === "small");
+  const picker = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState<Sort>(() => {
     try {
       return JSON.parse(localStorage.getItem("nnwom-theme-sort") ?? "") as Sort;
@@ -89,12 +92,65 @@ export function ThemesTab({ onEdit }: { onEdit: (theme: ThemeRow | null, kind?: 
     void attempt(() => api("DELETE", `/themes/${theme.id}`));
   };
 
-  const menu = (theme: ThemeRow): MenuItem[] => [
-    ...(kindOf(theme) === "song" ? [{ label: "Use for this song", icon: "check", action: () => useForSong(theme) } as MenuItem] : []),
-    { label: kindOf(theme) === "song" ? "Make default" : `Make the ${kindOf(theme)} theme`, icon: "star", disabled: isDefault(theme), action: () => void attempt(() => api("POST", `/themes/${theme.id}/default`)) },
+  /** A theme as a file: its settings without the extras the server adds. */
+  const exportFile = (theme: ThemeRow) => {
+    const { id: _id, name, media: _media, is_default: _d, is_scripture: _s, is_presentation: _p, updated_at: _u, ...data } = theme as ThemeRow & Record<string, unknown>;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({ file: "nnwom-theme", name, data }, null, 2)], { type: "application/json" }));
+    link.download = `${name.replace(/[^\w -]+/g, "").trim() || "theme"}.nnwomtheme`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
+
+  const importFile = async (file: File) => {
+    try {
+      const made = JSON.parse(await file.text()) as { file?: string; name?: string; data?: Record<string, unknown> };
+      if (made.file !== "nnwom-theme" || !made.data) throw new Error("not a theme");
+      await api("POST", "/themes", { name: String(made.name ?? file.name).slice(0, 60), data: { ...made.data, kind: made.data.kind ?? kind } });
+      toast("Theme added.");
+    } catch (failure) {
+      toast(failure instanceof Error && failure.message === "not a theme" ? "That file is not a Nnwom theme." : "That theme file could not be read.", true);
+    }
+  };
+
+  const word = KINDS.find((k) => k.id === kind)!.label;
+  const choose = (by: Sort["by"], desc: boolean) => {
+    const next = { by, desc };
+    localStorage.setItem("nnwom-theme-sort", JSON.stringify(next));
+    setSort(next);
+  };
+  const look = (value: boolean) => {
+    localStorage.setItem("nnwom-theme-view", value ? "small" : "large");
+    setSmall(value);
+  };
+
+  /** The right-click menu, on a theme or on the empty space, with the same lines as EasyWorship's. */
+  const menu = (theme: ThemeRow | null): MenuItem[] => [
+    ...(theme && kindOf(theme) === "song" ? [{ label: "Use for this song", icon: "check", action: () => useForSong(theme) } as MenuItem, { separator: true } as MenuItem] : []),
+    { label: `New ${word} Theme…`, action: () => onEdit(null, kind) },
+    { label: `Edit ${word} Theme…`, disabled: !theme, action: () => theme && onEdit(theme) },
     { separator: true },
-    { label: "Edit", icon: "edit", action: () => onEdit(theme) },
-    { label: "Delete", icon: "trash", disabled: theme.is_default, action: () => remove(theme) },
+    { label: "Import Theme File…", action: () => picker.current?.click() },
+    { label: "Export Theme File…", disabled: !theme, action: () => theme && exportFile(theme) },
+    { separator: true },
+    { label: `Set As Default ${word} Theme`, checked: Boolean(theme && isDefault(theme)), disabled: !theme, action: () => theme && void attempt(() => api("POST", `/themes/${theme.id}/default`)) },
+    { label: "Delete", disabled: !theme || theme.is_default, action: () => theme && remove(theme) },
+    { separator: true },
+    { label: "Update Themes in Schedule", action: () => void attempt(async () => { await op.loadThemes(); await op.loadSetlists(); op.bumpSongs(); toast("Schedule updated."); }) },
+    { separator: true },
+    { label: "View", action: () => {}, children: [
+      { label: "Large Thumbnails", checked: !small, action: () => look(false) },
+      { label: "Small Thumbnails", checked: small, action: () => look(true) },
+    ] },
+    { label: "Sort by", action: () => {}, children: [
+      { label: "Title", checked: sort.by === "title", action: () => choose("title", sort.desc) },
+      { label: "Modified Date", checked: sort.by === "date", action: () => choose("date", sort.desc) },
+      { label: "Order made", checked: sort.by === "made", action: () => choose("made", sort.desc) },
+      { separator: true },
+      { label: "Ascending", checked: !sort.desc, action: () => choose(sort.by, false) },
+      { label: "Descending", checked: sort.desc, action: () => choose(sort.by, true) },
+    ] },
+    { label: "Refresh", action: () => void op.loadThemes() },
   ];
 
   const column = (by: Sort["by"], label: string) => (
@@ -128,15 +184,37 @@ export function ThemesTab({ onEdit }: { onEdit: (theme: ThemeRow | null, kind?: 
           {column("title", "Title")}
           {column("date", "Modified Date")}
         </div>
-        <div id="theme-grid" className="gallery">
+        <input
+          ref={picker}
+          type="file"
+          accept=".nnwomtheme,.json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void importFile(file);
+          }}
+        />
+        <div
+          id="theme-grid"
+          className={small ? "gallery small" : "gallery"}
+          onContextMenu={(event) => {
+            if ((event.target as Element).closest(".tile")) return;
+            event.preventDefault();
+            setPicked(null);
+            openMenu(event.clientX, event.clientY, menu(null));
+          }}
+        >
           {!shown.length && <p className="note">{find ? "No theme has that name." : `No ${kind} themes yet. Press + to make one.`}</p>}
           {shown.map((theme) => (
             <div
               key={theme.id}
-              className={(op.song?.theme as { id?: string } | undefined)?.id === theme.id ? "tile chosen" : "tile"}
+              className={(op.song?.theme as { id?: string } | undefined)?.id === theme.id || picked === theme.id ? "tile chosen" : "tile"}
               title={`Modified ${when(theme.updated_at)}`}
+              onClick={() => setPicked(theme.id)}
               onContextMenu={(event) => {
                 event.preventDefault();
+                setPicked(theme.id);
                 openMenu(event.clientX, event.clientY, menu(theme));
               }}
               onDoubleClick={() => onEdit(theme)}
