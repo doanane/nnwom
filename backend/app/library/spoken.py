@@ -41,6 +41,8 @@ _NAMES.update(
     }
 )
 
+LINKS = {"and", "the", "at", "in", "of", "a", "then", "to", "from"}  # said between a chapter and "verse"
+
 Item = tuple[str, object]  # ("n", 5) or ("w", "exodus")
 
 
@@ -210,6 +212,12 @@ def spoken_reference(text: str) -> dict | None:
         if glued is not None:
             first_n = glued
         else:
+            # "Jeremiah 17 and verse 10", "Jeremiah 17 and the verse 10": a link word may come before "verse".
+            ahead = k
+            while ahead < len(items) and items[ahead][0] == "w" and items[ahead][1] in LINKS:
+                ahead += 1
+            if ahead < len(items) and items[ahead][0] == "w" and items[ahead][1] in VERSE:
+                k = ahead
             k = _skip(items, k, VERSE | {"colon", "dot", "point", "comma"})
             first = _number_item(items, k)
             if first and 1 <= first[0] <= 176:
