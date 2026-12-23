@@ -25,6 +25,13 @@ export function useVerses() {
         const made = await make(ref);
         if (made) await op.previewSong(made.id, 0);
       },
+      /** What a double-click does, as with songs: shown in Preview and added to the schedule. */
+      open: async (ref: VerseRef) => {
+        const made = await make(ref);
+        if (!made) return;
+        await op.previewSong(made.id, 0);
+        await op.schedule([{ song_id: made.id }]);
+      },
       schedule: async (ref: VerseRef, at: number | null = null) => {
         const made = await make(ref);
         if (made) await op.schedule([{ song_id: made.id }], at);
