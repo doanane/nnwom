@@ -1,4 +1,13 @@
-## What's new in 1.21.0
+## What's new in 1.21.1
+
+- **Say a book and chapter and the chapter opens.** "Philippians chapter four", even said badly, opens the Bible tab on that chapter with verse 1 chosen. Nothing goes on the screen until you press Show.
+- **A theme editor with a Master slide.** A toolbar for font, size, colour, bold, italic, shadow, outline and alignment, a big slide to drag the words on, and a side panel for the background. Scripture themes show "Genesis 1:1-2 (KJV)".
+- **OK, Apply and Cancel** in the song, presentation and theme editors. Apply saves and stays; OK saves and closes.
+- **Right-click menus** in the Bible table, the Themes list (with Import and Export Theme File) and the schedule (Add Item, Duplicate, Auto-Expand Items When Dragging, View).
+- A Bible passage keeps its scripture theme when you edit it, and its schedule thumbnail shows the words.
+- Listen is always off when Nnwom starts, and the button is blue.
+
+## Also in 1.21.0
 
 - **Say a Bible place and it is offered.** Turn on Listen in the Bible tab (or Settings > Listening), then say "Exodus chapter 5 verse 2", "John 316" or just "Psalm 23". A small box offers Show or Preview; a book said badly is still understood, and a quoted line of scripture lists the matching verses. Settings can show a named place at once instead.
 - **Your Bibles are found for you.** The first time Nnwom starts it looks in EasyWorship's folders, Downloads, Documents and Desktop and adds every EasyWorship `.ewb` Bible it can read. "Find on this computer" in the Bibles window does it again. Adding many Bibles is now fast, and no longer leaves the Bible tab empty until you change tabs.
