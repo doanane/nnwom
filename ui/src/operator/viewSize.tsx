@@ -6,7 +6,7 @@ import { useMenu } from "./Menu";
 // pictures, or a compact Ledger view. A small menu in each panel's header.
 export type ViewKey = "schedule" | "preview" | "live";
 
-const SIZES = [
+export const SIZES = [
   ["large", "Large"],
   ["medium", "Medium"],
   ["small", "Small"],
@@ -15,6 +15,11 @@ const SIZES = [
 
 const listeners = new Set<() => void>();
 const chosen = (key: ViewKey) => localStorage.getItem(`nnwom-view-${key}`) ?? "medium";
+
+export function setViewSize(key: ViewKey, name: string) {
+  localStorage.setItem(`nnwom-view-${key}`, name);
+  for (const listener of listeners) listener();
+}
 
 export function useViewSize(key: ViewKey): string {
   return useSyncExternalStore(
@@ -42,10 +47,7 @@ export function ViewSizeButton({ which }: { which: ViewKey }) {
           SIZES.map(([name, label]) => ({
             label,
             checked: current === name,
-            action: () => {
-              localStorage.setItem(`nnwom-view-${which}`, name);
-              for (const listener of listeners) listener();
-            },
+            action: () => setViewSize(which, name),
           })),
         )
       }
