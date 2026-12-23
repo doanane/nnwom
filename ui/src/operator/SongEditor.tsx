@@ -72,6 +72,7 @@ export function SongEditor({ open, songId, onClose }: { open: boolean; songId: s
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const original = useRef({ text: "", style: "" });
+  const made = useRef<string | null>(null); // the id of a new song once Apply has saved it
   const area = useRef<HTMLTextAreaElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const styleNow = (l = look, t = themeId, n = lines, s = size) => JSON.stringify({ look: l, themeId: t, lines: n, size: s });
@@ -186,16 +187,20 @@ export function SongEditor({ open, songId, onClose }: { open: boolean; songId: s
     holder.addEventListener("pointercancel", stop);
   };
 
-  const save = async () => {
+  /** Saves the song; with `leave`, closes the editor too (OK), otherwise it stays open (Apply). */
+  const save = async (leave = false) => {
     if (saving) return;
     setSaving(true);
     try {
       const body = { text, status };
-      let song = songId ? await api<Song>("PUT", `/songs/${songId}`, body) : await api<Song>("POST", "/songs", body);
+      const id = songId ?? made.current;
+      let song = id ? await api<Song>("PUT", `/songs/${id}`, body) : await api<Song>("POST", "/songs", body);
+      made.current = song.id;
       if (styleNow() !== original.current.style) {
         song = await api<Song>("PATCH", `/songs/${song.id}/style`, { look, theme_id: themeId, lines_per_slide: lines, text_size: size });
       }
-      onClose();
+      original.current = { text, style: styleNow() };
+      if (leave) onClose();
       op.showSong(song);
       op.bumpLibrary();
       void op.loadSetlists();
@@ -347,8 +352,9 @@ export function SongEditor({ open, songId, onClose }: { open: boolean; songId: s
             </select>
           </label>
           <span className="spacer" />
+          <button id="editor-apply" type="button" disabled={!dirty} title="Save and keep editing (Ctrl+S)" onClick={() => void save()}>Apply</button>
+          <button id="editor-save" type="button" className="primary" onClick={() => void save(true)}>OK</button>
           <button id="editor-cancel" type="button" onClick={tryClose}>Cancel</button>
-          <button id="editor-save" type="button" className="primary" onClick={() => void save()}>Save (Ctrl+S)</button>
         </div>
       </form>
     </Dialog>
