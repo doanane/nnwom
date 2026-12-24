@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApiError, remoteApi } from "../lib/api";
 import { Login } from "./Login";
+import { safeStorage } from "../lib/safeStorage";
 import { Remote } from "./Remote";
 
 const PIN_KEY = "nnwom-pin";
 
 /** The PIN gate: shows the remote once the laptop accepts the PIN. */
 export function App() {
-  const [pin, setPin] = useState(() => localStorage.getItem(PIN_KEY) ?? "");
+  const [pin, setPin] = useState(() => safeStorage.get(PIN_KEY) ?? "");
   const [signedIn, setSignedIn] = useState(false);
   const [checking, setChecking] = useState(Boolean(pin));
   const [message, setMessage] = useState("");
@@ -20,7 +21,7 @@ export function App() {
       .post("check")
       .then(() => {
         if (!current) return;
-        localStorage.setItem(PIN_KEY, pin);
+        safeStorage.set(PIN_KEY, pin);
         setSignedIn(true);
       })
       .catch((error: ApiError) => current && setMessage(error.message))
