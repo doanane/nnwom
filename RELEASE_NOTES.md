@@ -1,5 +1,7 @@
 ## What's new in 1.21.1
 
+- **The phone Bible box suggests the book.** Type "phil" and the rest of the name shows in grey; press Space to accept it and carry on with the chapter and verse, for example "Philippians 4:13". Tap a name below the box to choose another.
+- **The phone remote no longer stays blank** when a browser blocks its storage, and if it cannot start it now says so on the screen.
 - **Say a book and chapter and the chapter opens.** "Philippians chapter four", even said badly, opens the Bible tab on that chapter with verse 1 chosen. Nothing goes on the screen until you press Show.
 - **A theme editor with a Master slide.** A toolbar for font, size, colour, bold, italic, shadow, outline and alignment, a big slide to drag the words on, and a side panel for the background. Scripture themes show "Genesis 1:1-2 (KJV)".
 - **OK, Apply and Cancel** in the song, presentation and theme editors. Apply saves and stays; OK saves and closes.
