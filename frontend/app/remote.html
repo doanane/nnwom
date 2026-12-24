@@ -6,12 +6,28 @@
     <meta name="theme-color" content="#2b2b2b" />
     <title>Nnwom Remote</title>
     <link rel="icon" type="image/png" href="/static/shared/icon.png?v=2" />
-    <script type="module" crossorigin src="/static/app/assets/remote-Dw8uYJmS.js"></script>
-    <link rel="modulepreload" crossorigin href="/static/app/assets/socket-KNOsLqel.js">
-    <link rel="modulepreload" crossorigin href="/static/app/assets/useKeepAwake-DOsBcY7e.js">
-    <link rel="stylesheet" crossorigin href="/static/app/assets/socket-CLUNtLCn.css">
+    <script type="module" crossorigin src="/static/app/assets/remote-BNwCo9Yt.js"></script>
+    <link rel="modulepreload" crossorigin href="/static/app/assets/socket-BAwFip60.js">
+    <link rel="modulepreload" crossorigin href="/static/app/assets/useKeepAwake-BK-3G3Wq.js">
+    <link rel="stylesheet" crossorigin href="/static/app/assets/socket-CY2CoCqQ.css">
   </head>
   <body class="kiosk">
-    <div id="root"></div>
+    <div id="root"><p id="boot" style="margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;color:#bbb;text-align:center">Opening Nnwom Remote…</p></div>
+    <noscript><p style="padding:24px;font:16px/1.5 system-ui,sans-serif;color:#bbb;text-align:center">Turn on JavaScript in this browser to use Nnwom Remote.</p></noscript>
+    <script nomodule>document.getElementById("boot").textContent="This browser is too old. Open the link in an up-to-date Chrome.";</script>
+    <script>
+      // If the page cannot start, say why on the screen instead of staying blank.
+      (function () {
+        function fail(why) {
+          var note = document.getElementById("boot");
+          if (!note) return;
+          note.innerHTML = "Nnwom Remote could not start on this phone.<br>Open the link in the latest Chrome, on the same Wi-Fi as the laptop.<br><small style=\"color:#888\"></small>";
+          note.getElementsByTagName("small")[0].textContent = String(why || "");
+        }
+        window.addEventListener("error", function (e) { fail(e.message); });
+        window.addEventListener("unhandledrejection", function (e) { fail(e.reason); });
+        setTimeout(function () { fail("It did not load in time."); }, 8000);
+      })();
+    </script>
   </body>
 </html>

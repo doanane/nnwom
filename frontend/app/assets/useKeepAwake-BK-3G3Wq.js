@@ -1,0 +1,1 @@
+import{i as e}from"./socket-BAwFip60.js";var t=e();function n(){t.useEffect(()=>{let e=()=>void navigator.wakeLock?.request(`screen`).catch(()=>{}),t=()=>{document.hidden||e()};return e(),document.addEventListener(`visibilitychange`,t),()=>document.removeEventListener(`visibilitychange`,t)},[])}export{n as t};
