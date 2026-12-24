@@ -8,7 +8,23 @@
     <link rel="icon" type="image/png" href="/static/shared/icon.png?v=2" />
   </head>
   <body class="kiosk">
-    <div id="root"></div>
+    <div id="root"><p id="boot" style="margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;color:#bbb;text-align:center">Opening Nnwom Remote…</p></div>
+    <noscript><p style="padding:24px;font:16px/1.5 system-ui,sans-serif;color:#bbb;text-align:center">Turn on JavaScript in this browser to use Nnwom Remote.</p></noscript>
+    <script nomodule>document.getElementById("boot").textContent="This browser is too old. Open the link in an up-to-date Chrome.";</script>
+    <script>
+      // If the page cannot start, say why on the screen instead of staying blank.
+      (function () {
+        function fail(why) {
+          var note = document.getElementById("boot");
+          if (!note) return;
+          note.innerHTML = "Nnwom Remote could not start on this phone.<br>Open the link in the latest Chrome, on the same Wi-Fi as the laptop.<br><small style=\"color:#888\"></small>";
+          note.getElementsByTagName("small")[0].textContent = String(why || "");
+        }
+        window.addEventListener("error", function (e) { fail(e.message); });
+        window.addEventListener("unhandledrejection", function (e) { fail(e.reason); });
+        setTimeout(function () { fail("It did not load in time."); }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/remote/main.tsx"></script>
   </body>
 </html>
