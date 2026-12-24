@@ -92,18 +92,18 @@ export function SlidesTab({
         )}
 
         {showStage && (
-          <div className="flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto">
-            <div className="my-1 min-h-12 flex-1 text-center text-[clamp(1.05rem,4.6vw,1.5rem)]">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+            <div className="my-1 min-h-0 flex-1 overflow-y-auto overscroll-contain text-center text-[clamp(1.05rem,4.6vw,1.5rem)] [&>div]:py-px">
               <Lines lines={live?.media ? [] : (live?.current?.lines ?? [])} />
             </div>
-            <div className="text-center text-[clamp(0.8rem,3.4vw,1rem)] text-dim">
+            <div className="max-h-[5.5rem] flex-none overflow-hidden text-center text-[clamp(0.8rem,3.4vw,1rem)] leading-snug text-dim [mask-image:linear-gradient(to_bottom,#000_70%,transparent)]">
               <Lines lines={following ? ["Next:", ...following.lines] : []} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid flex-none grid-cols-2 gap-2">
               <button type="button" className="key min-h-[84px] short:min-h-14" onClick={() => tap("prev")}>Previous</button>
               <button type="button" className="key min-h-[84px] bg-blue text-[1.6rem] short:min-h-14" onClick={() => tap("next")}>Next</button>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid flex-none grid-cols-3 gap-2">
               <button type="button" className={`key min-h-11 text-[0.95rem] ${live?.black ? "bg-red" : ""}`} onClick={() => tap("black")}>
                 {live?.black ? "Black is ON" : "Black"}
               </button>
