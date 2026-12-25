@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
+import { dragBox, HANDLES, type Guides } from "./boxEdit";
 import { Dialog } from "./Dialog";
 import { Icon } from "./icons";
 import { useOp } from "./store";
@@ -25,7 +26,6 @@ const SHAPES: [ShapeKind, string, number, number][] = [
 const PER_SLIDE = 5; // messages show up to five lines on a slide
 const MAIN = "main"; // the slide's own words, which can be moved like a box
 const USUAL_BOX = { x: 5, y: 6, w: 90, h: 88 };
-const round = (n: number) => Math.round(n * 10) / 10;
 
 type Background = { type: "color" | "image" | "video"; color?: string; color2?: string; dim?: number; media_id?: string | null; url?: string | null };
 type Design = {
@@ -78,6 +78,7 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
   const [status, setStatus] = useState("");
   const [typing, setTyping] = useState<Typing | null>(null);
   const [saving, setSaving] = useState(false);
+  const [guides, setGuides] = useState<Guides | null>(null);
   const canvas = useRef<HTMLDivElement>(null);
   // The presentation's own theme (a Bible passage keeps the scripture theme it was made with), else the default one.
   const baseTheme = useMemo(() => message?.theme ?? op.themes.find((t) => t.is_default) ?? ({} as never), [message?.theme, op.themes]);
@@ -173,7 +174,7 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
 
   // ---- the boxes on the slide
 
-  const begin = (event: React.PointerEvent, id: string, how: "move" | "size") => {
+  const begin = (event: React.PointerEvent, id: string, how: string) => {
     event.preventDefault();
     event.stopPropagation();
     setChosen(id);
@@ -181,25 +182,23 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
     const area = canvas.current!.getBoundingClientRect();
     const item = id === MAIN ? mainBox : (design.shapes.find((s) => s.id === id) ?? design.texts.find((t) => t.id === id));
     if (!item) return;
-    const from = { px: event.clientX, py: event.clientY, x: item.x, y: item.y, w: item.w, h: item.h };
+    const from = { x: item.x, y: item.y, w: item.w, h: item.h };
+    const [startX, startY] = [event.clientX, event.clientY];
     const isText = id === MAIN || design.texts.some((t) => t.id === id);
     const grabbed = event.currentTarget as HTMLElement;
     grabbed.setPointerCapture(event.pointerId);
     const move = (at: PointerEvent) => {
-      const dx = ((at.clientX - from.px) / area.width) * 100;
-      const dy = ((at.clientY - from.py) / area.height) * 100;
+      const dx = ((at.clientX - startX) / area.width) * 100;
+      const dy = ((at.clientY - startY) / area.height) * 100;
       here((d) => {
         const target = id === MAIN ? (d.text_box ??= { ...USUAL_BOX }) : (d.shapes.find((s) => s.id === id) ?? d.texts.find((t) => t.id === id)!);
-        if (how === "move") {
-          target.x = round(from.x + dx);
-          target.y = round(from.y + dy);
-        } else {
-          target.w = Math.max(3, round(from.w + dx));
-          target.h = Math.max(isText ? 3 : 0, round(from.h + dy));
-        }
+        const { box, guides: lines } = dragBox(from, how, dx, dy, { w: 3, h: isText ? 3 : 0.5 }, !at.altKey);
+        Object.assign(target, box);
+        setGuides(lines);
       });
     };
     const end = () => {
+      setGuides(null);
       grabbed.removeEventListener("pointermove", move);
       grabbed.removeEventListener("pointerup", end);
     };
@@ -327,7 +326,9 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
       onPointerDown={(e) => begin(e, id, "move")}
       onDoubleClick={() => typeIn(id)}
     >
-      <span className="grip" onPointerDown={(e) => begin(e, id, "size")} />
+      {HANDLES.map((name) => (
+        <span key={name} className={`grip ${name}`} onPointerDown={(e) => begin(e, id, name)} />
+      ))}
     </div>
   );
 
@@ -393,6 +394,8 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
               {design.shapes.map((s) => handle(s.id, s, " shape"))}
               {design.texts.map((t) => handle(t.id, t, " text"))}
             </div>
+            {guides?.v.map((at) => <i key={`v${at}`} className="ed-guide v" style={{ left: `${at}%` }} />)}
+            {guides?.h.map((at) => <i key={`h${at}`} className="ed-guide h" style={{ top: `${at}%` }} />)}
             {typing && (
               <textarea
                 className="me-inline"
@@ -412,7 +415,7 @@ export function MessageEditor({ open, messageId, onClose }: { open: boolean; mes
               />
             )}
           </div>
-          <p className="help">Drag anything to move it. Drag its corner to resize. Double-click a text to type in it.</p>
+          <p className="help">Drag anything to move it. Drag any edge or corner to resize. Yellow lines show the middle and the edges; hold Alt to move freely. Double-click a text to type in it.</p>
         </div>
         <div className="me-side">
           <section>
