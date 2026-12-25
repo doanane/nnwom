@@ -81,6 +81,12 @@
   background: var(--live);
 }
 
+#toolbar #open-projector.on,
+#toolbar #open-projector.on:hover:not(:disabled) {
+  border-color: #1f2e4a;
+  background: #31456b;
+}
+
 /* While the live screen is open, the word "Live" flashes on and off. */
 #toolbar #open-projector.on .label {
   animation: live-flash 1.4s steps(1, end) infinite;
