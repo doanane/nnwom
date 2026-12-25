@@ -104,6 +104,15 @@
   color: var(--muted);
 }
 
+#media-search-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 4px 0 7px;
+  color: var(--muted);
+}
+
 #search-field .icon:last-child {
   width: 10px;
   height: 10px;
