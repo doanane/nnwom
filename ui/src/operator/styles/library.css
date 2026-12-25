@@ -104,6 +104,49 @@
   color: var(--muted);
 }
 
+#media-head {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--seam);
+  background: var(--header);
+}
+
+#media-head button {
+  position: relative;
+  flex: 1;
+  justify-content: flex-start;
+  min-height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-right: 1px solid var(--seam);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+#media-head button:last-child {
+  border-right: 0;
+}
+
+#media-head .caret {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+}
+
+#media-head .caret.up {
+  border-bottom: 5px solid var(--muted);
+}
+
+#media-head .caret.down {
+  border-top: 5px solid var(--muted);
+}
+
 #media-search-icon {
   flex: none;
   display: flex;
