@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "./api";
 import { Dialog } from "./Dialog";
+import { dragBox, HANDLES, type Box, type Guides } from "./boxEdit";
 import { useImporting } from "./importing";
 import { useOp } from "./store";
 import { useToast } from "./Toast";
@@ -12,9 +13,7 @@ const SAMPLES: Record<string, string[]> = {
   scripture: ["In the beginning God created the heaven and the earth. And the earth was without form, and void; and darkness was upon the face of the deep.", "Genesis 1:1-2 (KJV)"],
   presentation: ["Welcome", "Sunday Service"],
 };
-type Box = { x: number; y: number; w: number; h: number };
 const USUAL: Box = { x: 5, y: 6, w: 90, h: 88 };
-const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const LEAST = 8; // the smallest the box may be, in percent
 const FONTS = ["Noto Sans", "Arial", "Calibri", "Georgia", "Times New Roman", "Trebuchet MS", "Verdana", "Impact"];
 
@@ -107,6 +106,7 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
     };
   }, [form, op.mediaItems, op.settings]);
 
+  const [guides, setGuides] = useState<Guides | null>(null);
   const box = form.text_box ?? USUAL;
 
   /** Drag the box to move the words, or a handle to make it larger or smaller. */
@@ -121,30 +121,12 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
     const move = (e: globalThis.PointerEvent) => {
       const dx = ((e.clientX - fromX) / area.width) * 100;
       const dy = ((e.clientY - fromY) / area.height) * 100;
-      let { x, y, w, h } = start;
-      if (mode === "move") {
-        x = Math.max(0, Math.min(100 - w, x + dx));
-        y = Math.max(0, Math.min(100 - h, y + dy));
-      } else {
-        if (mode.includes("e")) w = Math.min(100 - x, w + dx);
-        if (mode.includes("s")) h = Math.min(100 - y, h + dy);
-        if (mode.includes("w")) {
-          const nx = Math.max(0, Math.min(x + w - LEAST, x + dx));
-          w += x - nx;
-          x = nx;
-        }
-        if (mode.includes("n")) {
-          const ny = Math.max(0, Math.min(y + h - LEAST, y + dy));
-          h += y - ny;
-          y = ny;
-        }
-        w = Math.max(LEAST, w);
-        h = Math.max(LEAST, h);
-      }
-      const round = (n: number) => Math.round(n * 10) / 10;
-      setForm((now) => ({ ...now, text_box: { x: round(x), y: round(y), w: round(w), h: round(h) } }));
+      const { box: next, guides: lines } = dragBox(start, mode, dx, dy, { w: LEAST, h: LEAST }, !e.altKey);
+      setGuides(lines);
+      setForm((now) => ({ ...now, text_box: next }));
     };
     const stop = () => {
+      setGuides(null);
       holder.removeEventListener("pointermove", move);
       holder.removeEventListener("pointerup", stop);
       holder.removeEventListener("pointercancel", stop);
@@ -256,6 +238,8 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
               <div className="ed-slide">
                 <SlideView content={content} video="play" className="h-full w-full" />
               </div>
+              {guides?.v.map((at) => <i key={`v${at}`} className="ed-guide v" style={{ left: `${at}%` }} />)}
+              {guides?.h.map((at) => <i key={`h${at}`} className="ed-guide h" style={{ top: `${at}%` }} />)}
               <div
                 className="ed-box"
                 title="Drag to move the words"
@@ -267,7 +251,7 @@ export function ThemeEditor({ open, theme, kind, onClose }: { open: boolean; the
                 ))}
               </div>
             </div>
-            <p className="help">Drag the box to move the words. Drag its corners to change its size.</p>
+            <p className="help">Drag the box to move the words. Drag any edge or corner to change its size. Hold Alt to move freely.</p>
           </div>
           <div className="ed-inspector te-inspector">
             <h3>Background</h3>
