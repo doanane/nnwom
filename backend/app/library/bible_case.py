@@ -8,6 +8,7 @@ import re
 
 OPENING = re.compile(r"^([^A-Za-z]*)((?=[AIO]\W+[A-Z]{2}|[A-Z]{2})(?:(?:[A-Z]{2,}|[AIO])\b[^A-Za-z]*)+)(?=[a-z]|\s|$)")
 WORD = re.compile(r"[A-Za-z]+")
+SPACE_BEFORE = re.compile(r"\s+([,.;:!?])")
 
 
 def _counts(books: list[dict]) -> tuple[dict[str, int], dict[str, int]]:
@@ -45,6 +46,15 @@ def _sentence(run: str, capital: dict[str, int], small: dict[str, int]) -> str:
         first = False
     out.append(run[at:])
     return "".join(out)
+
+
+def close_up(books: list[dict]) -> None:
+    """Take the stray space out of "the LORD , that" (small capitals leave one before the comma)."""
+    for book in books:
+        for chapter in book["chapters"]:
+            for number, verse in enumerate(chapter):
+                if " " in verse and SPACE_BEFORE.search(verse):
+                    chapter[number] = SPACE_BEFORE.sub(r"\1", verse)
 
 
 def tidy(books: list[dict]) -> bool:

@@ -14,7 +14,7 @@ import os
 import re
 import threading
 
-from app.library.bible_case import tidy
+from app.library.bible_case import close_up, tidy
 from app.library.bible_import import BOOKS, plain_text
 from app.library.bible_online import TITLES
 from dataclasses import dataclass
@@ -156,6 +156,7 @@ class Bible:
                 versions = json.load(f)["versions"]
             for version in versions:  # the Basic English text marks notes with *
                 version["builtin"] = True
+                close_up(version["books"])
                 for book in version["books"]:
                     book["chapters"] = [[v.replace("*", "").strip() for v in c] for c in book["chapters"]]
         return versions
@@ -167,6 +168,7 @@ class Bible:
         try:
             with gzip.open(self._folder / f"{ident}.json.gz", "rt", encoding="utf-8") as f:
                 data = json.load(f)
+            close_up(data["books"])
             tidy(data["books"])  # openings printed in capitals are made ordinary sentences
             return _retitle(data) if data["books"] else None
         except (OSError, ValueError, KeyError):
@@ -252,6 +254,7 @@ class Bible:
         if self._folder is None:
             raise LookupError("This copy of Nnwom cannot keep more Bibles.")
         name = name.strip()[:80] or "My Bible"
+        close_up(books)
         tidy(books)
         short = re.sub(r"[^\w-]", "", (short or name).upper())[:10] or "BIBLE"
         with self._lock:
