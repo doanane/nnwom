@@ -67,9 +67,9 @@ def test_a_passage_is_cut_into_slides_of_whole_verses(bible):
     slides = slides_for(bible.lookup("psalm 23"))
     assert [s["label"] for s in slides] == ["Psalm 23:1-3", "Psalm 23:4", "Psalm 23:5-6"]
     assert slides[1]["lines"][-1] == "Psalm 23:4 (KJV)"
-    assert slides[0]["lines"][0].startswith("1 The LORD is my shepherd")  # numbered when there are several
+    assert slides[0]["lines"][0].startswith("\u00b9 The LORD is my shepherd")  # each verse leads with a raised number
     one = slides_for(bible.lookup("john 3:16"))
-    assert one[0]["lines"][0].startswith("For God so loved")  # no number for a single verse
+    assert one[0]["lines"][0].startswith("\u00b9\u2076 For God so loved")  # a single verse too
 
 
 def test_nothing_breaks_when_there_is_no_bible(tmp_path):
