@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dragProps, useDropZone } from "./dnd";
 import { Icon, kindIcon } from "./icons";
 import { useImporting } from "./importing";
@@ -21,6 +21,16 @@ export function MediaTab() {
   const { openMenu, openMenuAt } = useMenu();
   const [kind, setKind] = useState<string>("");
   const [busy, setBusy] = useState("");
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+
+  // The Find shortcut (Ctrl+K) lands here when the Media tab is open.
+  useEffect(() => {
+    op.focusSearch.current = () => {
+      search.current?.focus();
+      search.current?.select();
+    };
+  }, [op.focusSearch]);
 
   const upload = async (files: File[]) => {
     setBusy(`Adding ${files.length} ${files.length === 1 ? "file" : "files"}…`);
@@ -28,11 +38,29 @@ export function MediaTab() {
     setBusy("");
   };
   const zone = useDropZone({ files: ["Add media", (files) => void upload(files)] });
-  const shown = op.mediaItems.filter((item) => !kind || item.kind === kind);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = op.mediaItems.filter(
+    (item) => (!kind || item.kind === kind) && words.every((word) => item.name.toLowerCase().includes(word)),
+  );
 
   return (
     <div id="tab-media" className="tab">
       <aside className="tree" id="media-kinds">
+        <div className="searchbox">
+          <span id="media-search-icon" aria-hidden><Icon name="search" /></span>
+          <input
+            id="media-search"
+            ref={search}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => event.key === "Escape" && setQuery("")}
+            placeholder="Search media"
+            title="Search pictures and videos by name (Ctrl+K)"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
         <h3>Media</h3>
         {KINDS.map(([value, label, icon]) => (
           <button key={value} type="button" className={kind === value ? "active" : ""} onClick={() => setKind(value)}>
@@ -42,7 +70,7 @@ export function MediaTab() {
       </aside>
       <div className="content">
         <div id="media-grid" className={`gallery ${zone.className}`} data-drop={zone["data-drop"]} onDragOver={zone.onDragOver} onDragLeave={zone.onDragLeave} onDrop={zone.onDrop}>
-          {!shown.length && <EmptyState icon="image" words="Drop pictures or videos here" />}
+          {!shown.length && <EmptyState icon="image" words={query.trim() ? "No match" : "Drop pictures or videos here"} />}
           {shown.map((item) => (
             <div
               key={item.id}
@@ -90,7 +118,7 @@ export function MediaTab() {
             onClick={() => document.getElementById("media-file")?.click()}>
             <Icon name="plus" />
           </button>
-          <span id="media-status" role="status">{busy}</span>
+          <span id="media-status" role="status">{busy || `${shown.length} ${shown.length === 1 ? "item" : "items"}`}</span>
         </div>
         <input
           id="media-file"
