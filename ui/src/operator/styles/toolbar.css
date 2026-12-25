@@ -81,23 +81,19 @@
   background: var(--live);
 }
 
-/* While the live screen is open the Live button blinks, so it is plain that the projector is on. */
-#toolbar #open-projector.on,
-#toolbar #open-projector.on:hover:not(:disabled) {
-  border-color: #6c1b1b;
-  background: var(--live);
-  animation: live-blink 1.2s ease-in-out infinite;
+/* While the live screen is open, the word "Live" flashes on and off. */
+#toolbar #open-projector.on .label {
+  animation: live-flash 1s steps(1, end) infinite;
 }
 
-@keyframes live-blink {
+@keyframes live-flash {
   50% {
-    background: #4a1a1a;
-    border-color: #3a1212;
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #toolbar #open-projector.on {
+  #toolbar #open-projector.on .label {
     animation: none;
   }
 }
