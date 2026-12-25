@@ -1,5 +1,7 @@
 ## What's new in 1.21.1
 
+- **Scripture looks like a printed Bible.** Each verse leads with its number set high (¹² And it came to pass…), and "the LORD , that" no longer has a stray space before the comma.
+- **Resize a text box from any side.** The song, presentation and theme editors have handles on all eight edges and corners, and yellow guide lines show when the box meets the middle or an edge of the slide. Hold Alt to move freely.
 - **The phone Bible box suggests the book.** Type "phil" and the rest of the name shows in grey; press Space to accept it and carry on with the chapter and verse, for example "Philippians 4:13". Tap a name below the box to choose another.
 - **Phone slides no longer overlap.** A long slide scrolls in its own area, above the Next preview and the buttons.
 - **The phone remote no longer stays blank** when a browser blocks its storage, and if it cannot start it now says so on the screen.
