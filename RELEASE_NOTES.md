@@ -1,5 +1,7 @@
 ## What's new in 1.21.1
 
+- **Search the Media tab, and sort it.** A search box finds pictures and videos by name, with an item count below, and the Title and File Name headings sort A to Z or Z to A.
+- **The Live button** has a light blue background and its word flashes while the live screen is open.
 - **Scripture looks like a printed Bible.** Each verse leads with its number set high (¹² And it came to pass…), and "the LORD , that" no longer has a stray space before the comma.
 - **Resize a text box from any side.** The song, presentation and theme editors have handles on all eight edges and corners, and yellow guide lines show when the box meets the middle or an edge of the slide. Hold Alt to move freely.
 - **The phone Bible box suggests the book.** Type "phil" and the rest of the name shows in grey; press Space to accept it and carry on with the chapter and verse, for example "Philippians 4:13". Tap a name below the box to choose another.
