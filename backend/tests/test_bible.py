@@ -114,3 +114,8 @@ def test_the_whole_text_and_more_matches_are_served(with_bible):
     assert "jn" in with_bible.get("/api/bible").json()["aliases"]
     many = with_bible.get("/api/bible/search", params={"q": "lord", "limit": 120}).json()
     assert len(many) == 120
+
+
+def test_a_space_before_a_comma_is_taken_out(bible):
+    text = bible.lookup("1 samuel 1:12")["verses"][0]["text"]
+    assert "LORD," in text and " ," not in text
