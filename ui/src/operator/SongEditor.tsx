@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
+import { dragBox, HANDLES, type Guides } from "./boxEdit";
 import { Dialog } from "./Dialog";
 import { LetterButtons } from "./letters";
 import { useOp } from "./store";
@@ -12,7 +13,6 @@ const NEW_SONG = "Title: \nArtist: \nLanguage: twi\n\n[Verse 1]\n";
 const FONTS = ["Noto Sans", "Arial", "Calibri", "Georgia", "Times New Roman", "Trebuchet MS", "Verdana", "Impact", "Tahoma"];
 const SECTION = /^\s*\[[^\]]*\]\s*$/;
 const HEADER = /^\s*(title|artist|language|credit|order)\s*:/i;
-const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
 const MIN_PERCENT = 8;
 
 type Look = Partial<Theme>;
@@ -138,6 +138,8 @@ export function SongEditor({ open, songId, onClose }: { open: boolean; songId: s
     if (!dirty || confirm("Throw away your changes to this song?")) onClose();
   };
 
+  const [guides, setGuides] = useState<Guides | null>(null);
+
   const drag = (event: React.PointerEvent, mode: string) => {
     event.preventDefault();
     event.stopPropagation();
@@ -150,34 +152,12 @@ export function SongEditor({ open, songId, onClose }: { open: boolean; songId: s
     const move = (e: PointerEvent) => {
       const dx = ((e.clientX - fromX) / area.width) * 100;
       const dy = ((e.clientY - fromY) / area.height) * 100;
-      let { x, y, w, h } = start;
-      if (mode === "move") {
-        x += dx;
-        y += dy;
-      } else {
-        if (mode.includes("e")) w += dx;
-        if (mode.includes("s")) h += dy;
-        if (mode.includes("w")) {
-          x += dx;
-          w -= dx;
-        }
-        if (mode.includes("n")) {
-          y += dy;
-          h -= dy;
-        }
-        if (w < MIN_PERCENT) {
-          if (mode.includes("w")) x -= MIN_PERCENT - w;
-          w = MIN_PERCENT;
-        }
-        if (h < MIN_PERCENT) {
-          if (mode.includes("n")) y -= MIN_PERCENT - h;
-          h = MIN_PERCENT;
-        }
-      }
-      const round = (n: number) => Math.round(n * 10) / 10;
-      change({ text_box: { x: round(x), y: round(y), w: round(w), h: round(h) } });
+      const { box: next, guides: lines } = dragBox(start, mode, dx, dy, { w: MIN_PERCENT, h: MIN_PERCENT }, !e.altKey);
+      setGuides(lines);
+      change({ text_box: next });
     };
     const stop = () => {
+      setGuides(null);
       holder.removeEventListener("pointermove", move);
       holder.removeEventListener("pointerup", stop);
       holder.removeEventListener("pointercancel", stop);
@@ -292,6 +272,8 @@ export function SongEditor({ open, songId, onClose }: { open: boolean; songId: s
               <div id="ed-slide" className="ed-slide">
                 <SlideView content={content} video="still" className="h-full w-full" />
               </div>
+              {guides?.v.map((at) => <i key={`v${at}`} className="ed-guide v" style={{ left: `${at}%` }} />)}
+              {guides?.h.map((at) => <i key={`h${at}`} className="ed-guide h" style={{ top: `${at}%` }} />)}
               <div
                 className="ed-box"
                 title="Drag to move the words"
