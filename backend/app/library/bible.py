@@ -441,10 +441,18 @@ def label(book: str, chapter: int, first: int | None, last: int | None) -> str:
     return f"{book} {chapter}:{first}-{last}"
 
 
+_RAISED = str.maketrans("0123456789", "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
+
+
+def raised(number: int) -> str:
+    """A verse number set high, as in a printed Bible: 12 becomes \u00b9\u00b2."""
+    return str(number).translate(_RAISED)
+
+
 def slides_for(passage: dict, most: int = 260) -> list[dict]:
     """A passage cut into slides that read well on a screen: whole verses, a few to a slide.
 
-    Each slide is {"label", "lines"}: the verse words, then the reference."""
+    Each slide is {"label", "lines"}: the verse words, each led by its raised number, then the reference."""
     groups: list[list[dict]] = []
     size = 0
     for verse in passage["verses"]:
@@ -458,9 +466,8 @@ def slides_for(passage: dict, most: int = 260) -> list[dict]:
         size += length
     slides = []
     for group in groups:
-        many = len(group) > 1
         first, last = group[0]["n"], group[-1]["n"]
         name = label(passage["book"], passage["chapter"], first, last)
-        words = [f"{v['n']} {v['text']}" if many else v["text"] for v in group]
+        words = [f"{raised(v['n'])} {v['text']}" for v in group]
         slides.append({"label": name, "lines": [*words, f"{name} ({passage['short']})"]})
     return slides
