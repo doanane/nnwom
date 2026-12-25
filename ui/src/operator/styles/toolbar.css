@@ -83,11 +83,11 @@
 
 /* While the live screen is open, the word "Live" flashes on and off. */
 #toolbar #open-projector.on .label {
-  animation: live-flash 2.4s steps(1, end) infinite;
+  animation: live-flash 1.4s steps(1, end) infinite;
 }
 
 @keyframes live-flash {
-  58% {
+  50% {
     opacity: 0;
   }
 }
